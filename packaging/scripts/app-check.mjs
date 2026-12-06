@@ -1,7 +1,7 @@
-// Drives the running Riya app (desktop or Android) over its debugging port and checks
-// that the main parts work inside it.
+// Drives the running Riya desktop app over its debugging port and checks that the main
+// parts work inside it. (The Android app is checked by android-check.mjs.)
 //   node app-check.mjs <base> <mode> [puzzle count]
-//   base: app://riya (desktop) or https://localhost (Android)
+//   base: app://riya
 //   mode: "full" plays, opens every area and writes a marker; "saved" reads the marker after a restart.
 //   puzzle count: the label the puzzle page shows, or "sample" for a build with only the sample puzzles.
 // Screenshots go to check-<name>.png in the current folder.
@@ -9,23 +9,13 @@ import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const [base, mode = 'full', puzzles = '100,000'] = process.argv.slice(2);
-const { chromium, _android } = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright-core');
-const desktop = base.startsWith('app://');
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright-core');
+const desktop = true; // Android uses android-check.mjs
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-let page, disconnect;
-if (desktop) {
-  // The desktop app is started with --remote-debugging-port.
-  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.DEBUG_PORT || 9222}`);
-  page = browser.contexts()[0].pages().find(p => p.url().startsWith(base)) ?? browser.contexts()[0].pages()[0];
-  disconnect = () => browser.close();
-} else {
-  // Android: the debug APK's web view, reached through adb.
-  const [device] = await _android.devices();
-  if (!device) throw new Error('no Android device or emulator');
-  const webview = await device.webView({ pkg: 'io.github.theraghavraman.riya' }, { timeout: 60000 });
-  page = await webview.page();
-  disconnect = () => device.close();
-}
+// The desktop app is started with --remote-debugging-port.
+const browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.DEBUG_PORT || 9222}`);
+const page = browser.contexts()[0].pages().find(p => p.url().startsWith(base)) ?? browser.contexts()[0].pages()[0];
+const disconnect = () => browser.close();
 page.setDefaultTimeout(45000);
 const problems = [], notes = [];
 let expect404 = false;

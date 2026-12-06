@@ -20,7 +20,7 @@ online play. Online play works between the apps and the website: invite links ma
 | `build/icon.png` | App icon |
 | `scripts/build-app.sh` | Builds the site for the apps (no `/riya` prefix, no offline-cache worker, no "Install" links) into `app/` |
 | `scripts/android-build.sh` | Makes the Android project and builds the APKs |
-| `scripts/snap-test.sh`, `scripts/android-check.sh`, `scripts/app-check.mjs` | Install each app and check it: engines, a bot game, puzzles, a variant, online play, About links, data kept after a restart |
+| `scripts/snap-test.sh` + `scripts/app-check.mjs`, `scripts/android-check.sh` + `scripts/android-check.mjs` | Install each app and check it: engines, a bot game, puzzles, a variant, online play, About links, data kept after a restart |
 | `scripts/store-screenshots.mjs` | Takes the store screenshots |
 
 ## Building (GitHub does it)

@@ -1,18 +1,26 @@
 #!/bin/bash
-# Installs the debug APK on the emulator, opens Riya and runs app-check.mjs inside its web view.
+# Installs the debug APK on the emulator, opens Riya and runs android-check.mjs inside its web view.
 # Run from the packaging folder, inside reactivecircus/android-emulator-runner.
 set -u
 package=io.github.theraghavraman.riya
 adb install -r dist-android/*-debug.apk || exit 1
 adb logcat -c
-launch() { adb shell am start -W -n "$package/.MainActivity" | tail -2; sleep 10; }
+
+launch() {
+  adb shell am start -W -n "$package/.MainActivity" | tail -2
+  sleep 10
+  pid=$(adb shell pidof "$package" | tr -d '\r')
+  echo "app process $pid"
+  adb forward --remove-all
+  adb forward tcp:9222 "localabstract:webview_devtools_remote_$pid"
+}
 
 launch
 adb exec-out screencap -p > check-android-launch.png
-node scripts/app-check.mjs https://localhost full "${PUZZLES:-100,000}"; full=$?
+timeout 600 node scripts/android-check.mjs full; full=$?
 adb exec-out screencap -p > check-android-end.png
 adb shell am force-stop "$package"; sleep 3
 launch
-node scripts/app-check.mjs https://localhost saved; saved=$?
+timeout 120 node scripts/android-check.mjs saved; saved=$?
 adb logcat -d | grep -E "AndroidRuntime|FATAL|chromium.*(Uncaught|Error)" | tail -30 | tee check-android-log.txt
 [ "$full" = 0 ] && [ "$saved" = 0 ]
