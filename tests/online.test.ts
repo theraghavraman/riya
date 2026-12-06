@@ -165,6 +165,36 @@ test("a lying peer can't declare a win it hasn't earned", async () => {
   host.c.detach(); guest.c.detach();
 });
 
+test("a malformed game ending from the other browser is ignored, not stored", async () => {
+  const net = new Net();
+  const host = player(net, "host", table("host"));
+  const guest = player(net, "guest", table("guest"));
+  await until(() => !!guest.c.getState().game);
+  assert.equal(host.c.move("e2", "e4"), true);
+  await until(() => plies(guest.c) === 1);
+  const game = host.c.getState().game!;
+  const cheat = net.ends.get("guest")!;
+  // Each would give the host the win if its shape weren't checked.
+  const bad = [
+    { result: "1-0", winner: "w", termination: "resign", plies: "1" },
+    { result: "1-0", winner: "w", termination: "resign", plies: 99 },
+    { result: "1-0", winner: "w", termination: "resign", plies: -1 },
+    { result: "<b>won</b>", winner: "w", termination: "resign", plies: 1 },
+    { result: "1-0", winner: "w", termination: "resign", plies: 1, extra: "x".repeat(100_000) },
+    { result: "1-0", winner: "w", termination: "made-up", plies: 1 },
+    { result: "1-0", winner: "white", termination: "resign", plies: 1 },
+    null, "resign", 42,
+  ];
+  for (const result of bad) cheat.send({ t: "end", v: 1, gameId: game.id, result } as unknown as WireMessage);
+  await sleep(150);
+  const r = host.c.getState().game?.result;
+  // Only the well-formed entry may count; the oversized field is dropped.
+  if (r) assert.deepEqual(r, { result: "1-0", winner: "w", termination: "resign", plies: 1 });
+  assert.ok(!JSON.stringify(host.saved.record).includes("xxxxxxxx"), "nothing extra is stored");
+  assert.ok(!JSON.stringify(host.saved.record).includes("<b>"), "no made-up result text is stored");
+  host.c.detach(); guest.c.detach();
+});
+
 test("clocks: a player who runs out of time loses, and the opponent's claim works if they vanish", async () => {
   let now = 1_000_000;
   const clock = () => now;

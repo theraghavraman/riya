@@ -11,7 +11,7 @@ import type { TimeControl } from "@/lib/timeControls";
 import { playSound } from "@/lib/sounds";
 import type { Side } from "@/game/rules";
 import {
-  PROTOCOL_VERSION, applyMove, bankedClocks, clockRunning, colorOf, createGame, mergeGames, other, parseGame,
+  PROTOCOL_VERSION, applyMove, bankedClocks, clockRunning, colorOf, createGame, mergeGames, other, parseGame, parseResult,
   replay, sanitizeName, sideToMove, timeoutResult, verboseHistory, winResult,
   type OnlineGame, type OnlineResult,
 } from "./game";
@@ -346,7 +346,10 @@ export class OnlineGameController {
   private receiveEnd(msg: Extract<WireMessage, { t: "end" }>, from: string) {
     const game = this.record.game;
     if (!game || game.id !== msg.gameId || game.result || !colorOf(game, from)) return;
-    const checked = this.checkIncomingResult({ ...game, result: msg.result }, game);
+    // Same checks as a full game copy: a malformed ending is ignored, not stored.
+    const result = parseResult(msg.result, game.moves.length);
+    if (!result) return this.replySync(from);
+    const checked = this.checkIncomingResult({ ...game, result }, game);
     if (!checked.result) return this.replySync(from);
     this.adopt(mergeGames(game, checked)!, false);
   }

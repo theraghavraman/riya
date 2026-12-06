@@ -110,6 +110,18 @@ const isTc = (v: unknown): v is TimeControl | null =>
   v === null || (!!v && typeof v === "object" && Number.isInteger((v as TimeControl).initialSec) && (v as TimeControl).initialSec > 0 &&
     (v as TimeControl).initialSec <= 10_800 && Number.isInteger((v as TimeControl).incrementSec) && (v as TimeControl).incrementSec >= 0 && (v as TimeControl).incrementSec <= 180);
 
+/**
+ * Checks a game ending received from the other browser (or read back from storage).
+ * Returns a clean copy, or null if it is malformed or ends after move `maxPlies`.
+ */
+export function parseResult(value: unknown, maxPlies: number): OnlineResult | null {
+  if (!value || typeof value !== "object") return null;
+  const r = value as Partial<OnlineResult>;
+  const valid = ["1-0", "0-1", "1/2-1/2", "*"].includes(r.result as string) && TERMINATIONS.includes(r.termination as OnlineTermination) &&
+    (r.winner === null || r.winner === "w" || r.winner === "b") && Number.isInteger(r.plies) && (r.plies as number) >= 0 && (r.plies as number) <= maxPlies;
+  return valid ? { result: r.result as OnlineResult["result"], winner: r.winner as Side | null, termination: r.termination as OnlineTermination, plies: r.plies as number } : null;
+}
+
 /** Checks a game record received from the other browser (or read back from storage). Returns a cleaned copy or null. */
 export function parseGame(value: unknown): OnlineGame | null {
   if (!value || typeof value !== "object") return null;
@@ -130,13 +142,7 @@ export function parseGame(value: unknown): OnlineGame | null {
   }
   const { legal } = replay(g.moves);
   const moves = g.moves.slice(0, legal);
-  let result: OnlineResult | null = null;
-  if (g.result && typeof g.result === "object") {
-    const r = g.result as Partial<OnlineResult>;
-    const valid = ["1-0", "0-1", "1/2-1/2", "*"].includes(r.result as string) && TERMINATIONS.includes(r.termination as OnlineTermination) &&
-      (r.winner === null || r.winner === "w" || r.winner === "b") && Number.isInteger(r.plies) && (r.plies as number) >= 0 && (r.plies as number) <= moves.length;
-    if (valid) result = { result: r.result as OnlineResult["result"], winner: r.winner as Side | null, termination: r.termination as OnlineTermination, plies: r.plies as number };
-  }
+  const result = parseResult(g.result, moves.length);
   const cut = result ? result.plies : moves.length;
   // One clock entry per move; a missing entry keeps that side's previous time.
   const initial = (g.tc?.initialSec ?? 0) * 1000;
