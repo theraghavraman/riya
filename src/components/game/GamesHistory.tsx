@@ -1,4 +1,5 @@
 "use client";
+import { HERE } from "@/lib/appShell";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -43,7 +44,7 @@ export function GamesHistory() {
   return (
     <div className="pt-6 lg:pt-10">
       <h1 className="type-display text-[clamp(2rem,4.5vw,3rem)]">My games</h1>
-      <p className="mt-2 text-muted">Games are stored only in this browser and are not synced. Download your PGNs to keep a backup; clearing site data can delete your history.</p>
+      <p className="mt-2 text-muted">Games are stored only {HERE} and are not synced. Download your PGNs to keep a backup; clearing site data can delete your history.</p>
 
       {data === null ? (
         <p role="status" className="mt-8 text-muted">Loading your games...</p>

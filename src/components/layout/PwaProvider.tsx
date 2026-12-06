@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { publicAsset } from "@/lib/sitePaths";
+import { APP_SHELL } from "@/lib/appShell";
 
 type InstallEvent = Event & { prompt(): Promise<unknown>; userChoice: Promise<{outcome: "accepted" | "dismissed"}> };
 type Status = { prompt: InstallEvent | null; installed: boolean; online: boolean; worker: "checking" | "ready" | "unavailable"; update: boolean };
@@ -21,7 +22,7 @@ export function PwaProvider({children}: {children: ReactNode}) {
     let registration: ServiceWorkerRegistration | undefined;
     const inspect = () => {if (active && registration?.waiting && navigator.serviceWorker.controller) setStatus(s => ({...s, update: true}));};
     const updateFound = () => { const worker = registration?.installing; worker?.addEventListener("statechange", () => { inspect(); if (active && worker.state === "redundant" && !registration?.active && !registration?.waiting) setStatus(s => ({...s,worker:"unavailable"})); }); };
-    if (process.env.NODE_ENV === "production" && window.isSecureContext && "serviceWorker" in navigator) {
+    if (process.env.NODE_ENV === "production" && !APP_SHELL && window.isSecureContext && "serviceWorker" in navigator) {
       void navigator.serviceWorker.register(publicAsset("/sw.js"), {scope: publicAsset("/"), updateViaCache: "none"}).then(reg => {
         if (!active) return;
         registration = reg; reg.addEventListener("updatefound", updateFound); updateFound(); inspect();

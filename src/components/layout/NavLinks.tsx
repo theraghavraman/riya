@@ -2,12 +2,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
+import { APP_SHELL } from "@/lib/appShell";
 const LINKS = [
   { href: "/play/bot/", label: "Play" }, { href: "/puzzles/", label: "Puzzles" },
   { href: "/variants/", label: "Variants" }, { href: "/analysis/", label: "Analysis" },
   { href: "/competitions/", label: "Events" }, { href: "/games/", label: "My games" },
   { href: "/settings/", label: "Settings" }, { href: "/about/", label: "About" },
-  { href: "/install/", label: "Install" },
+  // The apps are already installed.
+  ...(APP_SHELL ? [] : [{ href: "/install/", label: "Install" }]),
 ];
 export function NavLinks({onNavigate}: {onNavigate?: () => void}) {
   const pathname = (usePathname() || "/").replace(/\/$/, "");

@@ -21,6 +21,7 @@ import { TERMINATION_TEXT, displayName, gamePgn, sanitizeName, type OnlineGame }
 import { OnlineGameController, type TableRecord } from "@/online/OnlineGameController";
 import { joinTable } from "@/online/room";
 import { browserTableStore, deleteTable, inviteHash, listTables, loadTable, newInvite, parseInvite, rememberName, savedName, type Invite } from "@/online/tables";
+import { HERE, INVITE_BASE } from "@/lib/appShell";
 
 const DEFAULT_POSITION = new Chess().fen();
 
@@ -45,6 +46,29 @@ function go(hash: string) {
 }
 
 // ---- lobby: create an invite, resume a game ----
+
+/** For a link received in a chat app: paste it here instead of opening it in a browser. */
+function JoinByLink() {
+  const [text, setText] = useState("");
+  const [bad, setBad] = useState(false);
+  function join(e: React.FormEvent) {
+    e.preventDefault();
+    const at = text.indexOf("#");
+    const invite = at >= 0 ? parseInvite(text.slice(at).trim()) : null;
+    if (!invite) { setBad(true); return; }
+    go(inviteHash(invite));
+  }
+  return (
+    <form onSubmit={join} className="riya-card" aria-labelledby="join-link">
+      <h2 id="join-link" className="type-wide text-lg">Have an invite link?</h2>
+      <div className="mt-3 flex gap-2">
+        <input value={text} onChange={(e) => { setText(e.target.value); setBad(false); }} placeholder="Paste it here" aria-label="Invite link to join" aria-invalid={bad} className="riya-input min-w-0 flex-1 font-mono text-sm" autoComplete="off" spellCheck={false} data-testid="join-link-input" />
+        <button type="submit" className="riya-button">Open</button>
+      </div>
+      {bad && <p role="alert" className="mt-2 text-sm text-danger">That isn&rsquo;t a complete invite link. Copy the whole link and try again.</p>}
+    </form>
+  );
+}
 
 function Lobby({ badLink }: { badLink: boolean }) {
   const [name, setName] = useState("");
@@ -99,6 +123,7 @@ function Lobby({ badLink }: { badLink: boolean }) {
         </section>
 
         <div className="space-y-6">
+          <JoinByLink />
           {inProgress.length > 0 && (
             <section aria-labelledby="resume">
               <h2 id="resume" className="type-wide text-lg">Games in progress</h2>
@@ -274,7 +299,7 @@ function OnlineTable({ record }: { record: TableRecord }) {
   }, [confirmResign]);
   useEffect(() => { setViewPly(null); }, [game?.id]);
 
-  const link = typeof window === "undefined" ? "" : `${window.location.origin}${window.location.pathname}${inviteHash(record)}`;
+  const link = typeof window === "undefined" ? "" : `${INVITE_BASE || window.location.origin + window.location.pathname}${inviteHash(record)}`;
 
   if (connectError) {
     return (
@@ -478,7 +503,7 @@ function ConnectionLine({ state, link, theirName }: { state: ReturnType<OnlineGa
   return (
     <div className="rounded-lg border border-line bg-surface-2 p-3 text-sm" data-testid="online-connection">
       <p className="flex items-center gap-2 font-medium"><span className="inline-block size-2.5 animate-pulse rounded-full bg-danger" aria-hidden />{theirName} is not connected.</p>
-      <p className="mt-1 text-muted">They can reopen the same link to continue. Your game is saved in this browser.</p>
+      <p className="mt-1 text-muted">They can reopen the same link to continue. Your game is saved {HERE}.</p>
       <button type="button" className="mt-2 text-sm font-semibold text-brass underline underline-offset-2" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); } catch { window.prompt("Copy this link", link); } }}>{copied ? "Link copied" : "Copy the link again"}</button>
       <Problem state={state} />
     </div>

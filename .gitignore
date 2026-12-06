@@ -32,3 +32,15 @@ next-env.d.ts
 /public/variant-engine/ffish.wasm
 /public/variant-engine/manifest.json
 /public/variant-engine/COPYING.txt
+
+# App packaging (built by .github/workflows/apps.yml)
+/packaging/node_modules/
+/packaging/app/
+/packaging/dist/
+/packaging/android/
+/packaging/dist-android/
+/packaging/store-screenshots/
+/packaging/*.snap
+/packaging/credentials.txt
+/packaging/*.keystore
+/packaging/*.p12

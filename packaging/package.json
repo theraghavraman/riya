@@ -1,0 +1,79 @@
+{
+  "name": "riya",
+  "productName": "Riya Chess",
+  "version": "1.0.0",
+  "description": "Chess against ten bots, 100,000 puzzles, twelve variants and online play with a friend. Works offline.",
+  "main": "main.js",
+  "author": {
+    "name": "Raghav Raman",
+    "email": "the.raghav.raman@gmail.com"
+  },
+  "homepage": "https://theraghavraman.github.io/riya/",
+  "license": "GPL-3.0-only",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "snap": "electron-builder --linux snap",
+    "appimage": "electron-builder --linux AppImage"
+  },
+  "devDependencies": {
+    "electron": "45.2.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.theraghavraman.riya",
+    "productName": "Riya Chess",
+    "files": [
+      "main.js",
+      "app/**/*"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "linux": {
+      "target": [
+        "snap"
+      ],
+      "category": "Game",
+      "icon": "build/icon.png",
+      "synopsis": "Chess: bots, 100,000 puzzles, variants and online play",
+      "syncDesktopName": true
+    },
+    "snapcraft": {
+      "base": "core22",
+      "core22": {
+        "confinement": "strict",
+        "grade": "stable",
+        "summary": "Chess: ten bots, 100,000 puzzles, variants and play a friend",
+        "description": "Play chess against ten bots, solve 100,000 rated puzzles, try twelve variants and play a friend online, all in one window. Everything except online play works fully offline, and nothing needs an account.\n\n**Play**\n\n* Ten original bots, from a gentle beginner to full-strength Stockfish 19, with clocks, hints and takebacks.\n* Play a friend online: send an invite link, and your two computers connect directly. Works with friends on the website too.\n* Bughouse and Four-Player Chess on one screen.\n\n**Puzzles**\n\n* 100,000 rated puzzles that adapt to your level.\n* Puzzle of the Day, 73 themes, a timed Puzzle Sprint and Puzzle Duel.\n\n**Variants**\n\n* Chess960, Three-Check, King of the Hill, Crazyhouse, Atomic, Antichess, Horde, Racing Kings, Duck Chess and Fog of War.\n\n**Study**\n\n* Analysis board with engine lines, move review arrows, PGN import and export, and local events.\n* Classic 2D boards and an original 3D table, light and dark themes.\n\nYour games, ratings and settings stay on your computer.\n\nRiya is free software under the GNU GPL v3. Source code: https://github.com/theraghavraman/riya",
+        "allowNativeWayland": false,
+        "executableArgs": [
+          "--ozone-platform=x11"
+        ],
+        "plugs": [
+          "desktop",
+          "desktop-legacy",
+          "x11",
+          "wayland",
+          "unity7",
+          "browser-support",
+          "gsettings",
+          "audio-playback",
+          "opengl",
+          "network",
+          "home"
+        ]
+      }
+    },
+    "appImage": {
+      "artifactName": "Riya-Chess-${version}-linux-x86_64.${ext}",
+      "executableArgs": [
+        "--no-sandbox",
+        "--ozone-platform=x11"
+      ]
+    },
+    "publish": null
+  },
+  "desktopName": "riya.desktop"
+}

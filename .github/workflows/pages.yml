@@ -2,6 +2,10 @@ name: Verify and deploy Riya Phase 7
 on:
   push:
     branches: [main]
+    # The apps have their own workflow (apps.yml); packaging changes don't change the website.
+    paths-ignore:
+      - 'packaging/**'
+      - '.github/workflows/apps.yml'
   workflow_dispatch:
 permissions:
   contents: read

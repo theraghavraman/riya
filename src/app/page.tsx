@@ -1,3 +1,4 @@
+import { APP_SHELL } from "@/lib/appShell";
 import { pageMetadata } from "@/config/seo";
 export const metadata = pageMetadata("/", "Riya Chess — Play, Practice & Explore", "Play chess against bots, sharpen your tactics with puzzles and explore original 3D boards and local chess variants.");
 import { Chess } from "chess.js";
@@ -26,7 +27,7 @@ export default function HomePage() {
           <p className="riya-eyebrow mb-4">Your next move starts here</p>
           <h1 className="type-display text-[clamp(2.6rem,6.5vw,4.5rem)]">A new way to play chess.</h1>
           <p className="mt-5 max-w-[34rem] text-lg leading-relaxed text-muted">
-            Meet your next opponent, sharpen your tactics, or discover a new set of rules. Play at your own pace, right in your browser.
+            Meet your next opponent, sharpen your tactics, or discover a new set of rules. Play at your own pace, {APP_SHELL ? "even offline" : "right in your browser"}.
           </p>
           <Link prefetch={false}
             href="/play/bot"
