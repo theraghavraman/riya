@@ -58,7 +58,7 @@ const CREDITS: Credit[] = [
   },
   {
     label: "Browser testing",
-    name: "Playwright 1.58.2",
+    name: "Playwright 1.63.0",
     licence: "Apache-2.0",
     note: "Used by the GitHub Actions acceptance suite, not bundled in the site.",
     links: [{ href: "https://github.com/microsoft/playwright", text: "Playwright source" }],

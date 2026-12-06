@@ -10,7 +10,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    # Pinned: Playwright 1.58.2 cannot install Chromium on ubuntu-latest (26.04).
+    # Pinned: ubuntu-latest (26.04) is not a Playwright-supported OS.
+    # Playwright 1.63.0 is the version all browser suites were verified with;
+    # With 1.58.2 the offline-fallback check failed in CI.
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
@@ -51,7 +53,7 @@ jobs:
         run: npm run verify:phase7
       - name: Install isolated browser-test tools
         run: |
-          npm install --prefix "$RUNNER_TEMP/chess-browser-tools" --no-save --package-lock=false playwright@1.58.2
+          npm install --prefix "$RUNNER_TEMP/chess-browser-tools" --no-save --package-lock=false playwright@1.63.0
           "$RUNNER_TEMP/chess-browser-tools/node_modules/.bin/playwright" install --with-deps chromium
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/chess-browser-tools/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
       - name: Test real Web Worker, desktop and mobile bot play, saves and PGN

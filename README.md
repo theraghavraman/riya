@@ -140,7 +140,7 @@ Full browser acceptance (after building the full catalogue):
 
 ```sh
 TOOLS_DIR=$(mktemp -d)
-npm install --prefix "$TOOLS_DIR" --no-save --package-lock=false playwright@1.58.2
+npm install --prefix "$TOOLS_DIR" --no-save --package-lock=false playwright@1.63.0
 "$TOOLS_DIR/node_modules/.bin/playwright" install chromium
 PLAYWRIGHT_MODULE="$TOOLS_DIR/node_modules/playwright/index.mjs" npm run test:browser
 PLAYWRIGHT_MODULE="$TOOLS_DIR/node_modules/playwright/index.mjs" npm run test:puzzle-browser

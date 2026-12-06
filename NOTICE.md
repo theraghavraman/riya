@@ -23,7 +23,7 @@ upstream notices even where they contain names excluded from product branding.
 This is a GPL-licensed development source snapshot, not a public deployment.
 See SOURCE_PUBLICATION.md for the outstanding source-publication checks.
 
-GitHub Pages CI uses Playwright 1.58.2 for browser acceptance testing only
+GitHub Pages CI uses Playwright 1.63.0 for browser acceptance testing only
 (Apache-2.0; https://github.com/microsoft/playwright). It is installed outside
 the project runtime dependency tree and not bundled in the deployed website.
 The original database backend is preserved as non-deployed reference code.
