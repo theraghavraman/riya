@@ -1,4 +1,5 @@
-import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, readFileSync } from 'node:fs';
+import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, readFileSync, statSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -53,16 +54,48 @@ else {
     for await (const c of createReadStream(file))
         hash.update(c);
     const sourceSha256 = hash.digest('hex');
-    const lines = async function* () { const raw = createReadStream(file); const input = file.endsWith('.zst') ? raw.pipe(createZstdDecompress()) : raw; if (input !== raw)
-        raw.on('error', e => input.destroy(e)); const rl = createInterface({ input, crlfDelay: Infinity }); try {
-        for await (const line of rl)
-            yield line;
-    }
-    finally {
-        rl.close();
-        input.destroy();
-        raw.destroy();
-    } };
+    // The upstream file is written by pzstd: a skippable frame followed by many
+    // independent zstd frames. Some Node releases (e.g. 22.x) stop after the first
+    // frame and yield no data, so prefer the zstd CLI and fall back to zlib.
+    const hasZstdCli = file.endsWith('.zst') && spawnSync('zstd', ['--version'], { stdio: 'ignore' }).status === 0;
+    const lines = async function* () {
+        if (hasZstdCli) {
+            const child = spawn('zstd', ['-dc', '--', file], { stdio: ['ignore', 'pipe', 'inherit'] });
+            const exited = new Promise((ok, fail) => { child.on('error', fail); child.on('close', code => ok(code)); });
+            const rl = createInterface({ input: child.stdout, crlfDelay: Infinity });
+            let n = 0;
+            try {
+                for await (const line of rl) {
+                    n++;
+                    yield line;
+                }
+            }
+            finally {
+                rl.close();
+                if (child.exitCode === null)
+                    child.kill();
+            }
+            const code = await exited;
+            if (code !== 0)
+                throw new Error(`zstd -dc exited with code ${code} after ${n} lines`);
+            return;
+        }
+        const raw = createReadStream(file); const input = file.endsWith('.zst') ? raw.pipe(createZstdDecompress()) : raw; if (input !== raw)
+            raw.on('error', e => input.destroy(e)); const rl = createInterface({ input, crlfDelay: Infinity }); let n = 0; try {
+            for await (const line of rl) {
+                n++;
+                yield line;
+            }
+        }
+        finally {
+            rl.close();
+            input.destroy();
+            raw.destroy();
+        }
+        if (!n && statSync(file).size > 0)
+            throw new Error(`Decompressing ${file} produced no data. Install the zstd command-line tool and retry.`);
+    };
+    console.log(`Decompressing with ${hasZstdCli ? 'zstd CLI' : 'Node zlib'}`);
     const result = await select(lines, { limit, validate, log: console.log });
     const m = publish(result.rows, dest, { source: 'imported', eligible: result.eligible, filters: FILTERS, sourceSha256 });
     verifyCatalog(dest, { expected: limit, validate: () => true });
