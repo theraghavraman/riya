@@ -16,6 +16,8 @@ function fixture(t, version = "19.0.1", {missing = false, badWasm = false, badLi
   const wasm = Buffer.from(badWasm ? [1,2,3] : [0,97,115,109,1,0,0,0,0,1,0]);
   writeFileSync(join(pkg, "bin", "stockfish-19-lite-single.js"), js);
   if (!missing) writeFileSync(join(pkg, "bin", "stockfish-19-lite-single.wasm"), wasm);
+  writeFileSync(join(pkg, "bin", "stockfish-19-lite.js"), js);
+  writeFileSync(join(pkg, "bin", "stockfish-19-lite.wasm"), wasm);
   writeFileSync(join(pkg, "Copying.txt"), badLicence ? "fixture invalid licence" : readFileSync(new URL("../LICENSE", import.meta.url)));
   return {pkg, out, js, wasm};
 }
@@ -26,6 +28,9 @@ test("pinned engine packaging preserves bytes and records checksums", t => {
   assert.deepEqual(readFileSync(join(out,"stockfish-19-lite-single.js")),js);
   assert.deepEqual(readFileSync(join(out,"stockfish-19-lite-single.wasm")),wasm);
   assert.equal(m.files["stockfish-19-lite-single.wasm"].sha256,createHash("sha256").update(wasm).digest("hex"));
+  assert.deepEqual(readFileSync(join(out,"stockfish-19-lite.js")),js);
+  assert.deepEqual(readFileSync(join(out,"stockfish-19-lite.wasm")),wasm);
+  assert.equal(m.files["stockfish-19-lite.wasm"].sha256,createHash("sha256").update(wasm).digest("hex"));
   assert.match(readFileSync(join(out,"SOURCE.txt"),"utf8"),/v19\.0\.1/);
   assert.deepEqual(JSON.parse(readFileSync(join(out,"manifest.json"),"utf8")),m);
 });

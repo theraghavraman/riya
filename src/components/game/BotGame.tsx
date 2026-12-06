@@ -19,6 +19,7 @@ import { Clock } from "./Clock";
 import { GameControls } from "./GameControls";
 import { GameOverDialog, resultHeadline } from "./GameOverDialog";
 import { MoveList } from "./MoveList";
+import { MoveNav } from "./MoveNav";
 import { PlayerBar } from "./PlayerBar";
 
 interface Props {
@@ -64,6 +65,12 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
   const summary = useMemo(() => materialSummary(new Chess(shownFen), state.history.slice(0, shownPly)), [shownFen, state.history, shownPly]);
 
   const selectPly = useCallback((ply: number) => setViewPly(ply >= livePly ? null : ply), [livePly]);
+  const sans = useMemo(() => state.history.map((m) => m.san), [state.history]);
+  // On phones the arrows sit right under the board; on large screens they stay under the move list.
+  const boardNav = useMemo(
+    () => <MoveNav sans={sans} shownPly={shownPly} onSelect={selectPly} standalone className="mt-2 px-2 sm:px-0 lg:hidden" />,
+    [sans, shownPly, selectPly],
+  );
   const flip = useCallback(() => setFlipped((f) => !f), []);
   const download = useCallback(() => {
     const date = new Date().toISOString().slice(0, 10);
@@ -132,7 +139,7 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
   let status: string;
   if (state.engine.status === "error") status = "";
   else if (state.outcome) status = resultHeadline(state.outcome, playerColor, bot.name).sentence;
-  else if (state.engine.status === "loading") status = "Loading the engine…";
+  else if (state.engine.status === "loading") status = state.engine.restarting ? "Restarting the engine…" : "Loading the engine…";
   else if (!isLive) status = shownPly === 0 ? "Viewing the starting position." : `Viewing move ${Math.ceil(shownPly / 2)}${shownPly % 2 ? "" : "…"}`;
   else if (state.botThinking) status = `${bot.name} is thinking.`;
   else if (state.turn === playerColor) status = state.inCheck ? "You're in check. Your move." : "Your move.";
@@ -155,6 +162,7 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
             getTargets={getTargets}
             needsPromotion={needsPromotion}
             onMove={onMove}
+            below={boardNav}
           />
         </div>
         {bar(bottomSide)}
@@ -176,10 +184,15 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
         {state.engine.status === "error" && (
           <div role="alert" className="rounded-lg border border-danger/40 bg-danger/10 p-3 text-sm">
             <p className="font-semibold text-danger">The chess engine stopped: {state.engine.error}</p>
-            <p className="mt-1 text-muted">Reload the page to restart it. Your moves so far can still be downloaded as PGN.</p>
-            <button type="button" onClick={() => window.location.reload()} className="mt-2 rounded-md bg-surface-2 px-3 py-1.5 font-medium hover:bg-line">
-              Reload page
-            </button>
+            <p className="mt-1 text-muted">Restart it to carry on from this position. Your moves and clocks are kept.</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" onClick={() => controller.restartEngine()} className="min-h-11 rounded-md bg-brass px-3 font-semibold text-on-brass hover:bg-brass-hover">
+                Restart engine
+              </button>
+              <button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-md bg-surface-2 px-3 font-medium hover:bg-line">
+                Reload page
+              </button>
+            </div>
           </div>
         )}
 
@@ -204,7 +217,7 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
         </p>
 
         <div className="order-last lg:order-none lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
-          <MoveList sans={state.history.map((m) => m.san)} shownPly={shownPly} onSelect={selectPly} />
+          <MoveList sans={sans} shownPly={shownPly} onSelect={selectPly} navClassName="hidden lg:block" />
         </div>
 
         <GameControls

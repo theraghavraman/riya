@@ -4,6 +4,8 @@
   "commitPrefix": "0d5dd79",
   "script": "stockfish-19-lite-single.js",
   "wasm": "stockfish-19-lite-single.wasm",
+  "threadedScript": "stockfish-19-lite.js",
+  "threadedWasm": "stockfish-19-lite.wasm",
   "releaseUrl": "https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.1",
   "sourceUrl": "https://github.com/nmrugg/stockfish.js/tree/v19.0.1",
   "upstreamUrl": "https://github.com/official-stockfish/Stockfish"

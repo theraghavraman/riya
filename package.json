@@ -8,7 +8,7 @@
     "build": "next build && node scripts/prepare-launch.mjs",
     "start": "node scripts/serve-static.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/engine.test.ts tests/clock.test.ts tests/savedGame.test.ts && tsx tests/controller.test.ts",
+    "test": "tsx --test tests/engine.test.ts tests/clock.test.ts tests/savedGame.test.ts && tsx tests/controller.test.ts && tsx --test tests/online.test.ts",
     "test:bots": "tsx tests/bots.test.ts",
     "sounds": "node scripts/generate-sounds.mjs",
     "credits": "node scripts/generate-credits.mjs",
@@ -45,7 +45,10 @@
     "test:phase7-browser": "node tests/phase7-browser.test.mjs",
     "test:launch-export": "node scripts/check-launch.mjs",
     "verify:phase7": "npm run test:phase7-unit && npm run verify:phase6 && npm run test:launch-export",
-    "audit:production": "npm audit --omit=dev --audit-level=high"
+    "audit:production": "npm audit --omit=dev --audit-level=high",
+    "test:online": "tsx --test tests/online.test.ts",
+    "test:online-browser": "node tests/online-browser.test.mjs",
+    "relay:test": "node scripts/test-relay.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "5.3.0",
@@ -55,16 +58,19 @@
     "react": "19.3.1",
     "react-chessboard": "5.12.1",
     "react-dom": "19.3.1",
-    "stockfish": "19.0.1"
+    "stockfish": "19.0.1",
+    "trystero": "0.27.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",
+    "@trystero-p2p/ws-relay": "0.27.0",
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "tailwindcss": "4.3.5",
     "tsx": "4.23.15",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "ws": "8.23.0"
   },
   "engines": {
     "node": ">=22.15"

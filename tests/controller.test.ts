@@ -21,6 +21,31 @@ function scriptedEngine(script: string[]) {
     };
   });
 }
+
+/** A fake engine whose first worker crashes on its first search; later workers behave. */
+function crashOnceEngine(script: string[]) {
+  let i = 0, workers = 0;
+  const client = new StockfishClient((): EngineTransport => {
+    const id = ++workers;
+    const listeners: ((l: string) => void)[] = [];
+    let onError = (_: string) => {};
+    const emit = (l: string) => setTimeout(() => listeners.forEach((f) => f(l)), 0);
+    return {
+      send(cmd) {
+        if (cmd === "uci") { emit("option name UCI_Elo type spin default 1320 min 1320 max 3190"); emit("uciok"); }
+        else if (cmd === "isready") emit("readyok");
+        else if (cmd.startsWith("go")) {
+          if (id === 1) { setTimeout(() => onError("worker crashed"), 0); return; }
+          const m = script[i++]; emit(`info depth 5 multipv 1 score cp -20 pv ${m}`); emit(`bestmove ${m}`);
+        }
+      },
+      onLine: (l) => listeners.push(l),
+      onError: (f) => { onError = f; },
+      terminate: () => {},
+    };
+  });
+  return { client, workers: () => workers };
+}
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function waitFor(fn: () => boolean, ms = 8000) { const t = Date.now(); while (!fn()) { if (Date.now() - t > ms) throw new Error("timeout"); await sleep(20); } }
 let failures = 0;
@@ -71,6 +96,56 @@ async function main() {
   const t = c.getState().outcome;
   check("timeout loses for the flagged side", t?.termination === "timeout" && t.result === "0-1", JSON.stringify(t));
   c.detach();
+
+  // A crashed engine worker is replaced automatically and the game carries on.
+  {
+    const engine = crashOnceEngine(["e7e5", "b8c6"]);
+    const bot = { ...BOTS[9], thinkMs: [0, 0] as [number, number] };
+    c = new BotGameController(engine.client, { bot, playerColor: "w", timeControl: null });
+    c.attach();
+    await waitFor(() => c.getState().engine.status === "ready");
+    c.playerMove("e2", "e4");
+    await waitFor(() => c.getState().history.length === 2 || c.getState().engine.status === "error");
+    check("bot reply survives a worker crash", c.getState().history.length === 2 && c.getState().engine.status === "ready", JSON.stringify(c.getState().engine));
+    check("crashed worker was replaced", engine.workers() === 2, String(engine.workers()));
+    c.detach();
+  }
+
+  // When the engine keeps failing, the game shows the error, and Restart resumes the same game.
+  {
+    let healthy = false, i = 0;
+    const script = ["e7e5", "b8c6"];
+    const client = new StockfishClient((): EngineTransport => {
+      const listeners: ((l: string) => void)[] = [];
+      let onError = (_: string) => {};
+      const emit = (l: string) => setTimeout(() => listeners.forEach((f) => f(l)), 0);
+      return {
+        send(cmd) {
+          if (cmd === "uci") { emit("uciok"); }
+          else if (cmd === "isready") emit("readyok");
+          else if (cmd.startsWith("go")) {
+            if (!healthy) { setTimeout(() => onError("worker crashed"), 0); return; }
+            const m = script[i++]; emit(`info depth 5 multipv 1 score cp -20 pv ${m}`); emit(`bestmove ${m}`);
+          }
+        },
+        onLine: (l) => listeners.push(l),
+        onError: (f) => { onError = f; },
+        terminate: () => {},
+      };
+    });
+    const bot = { ...BOTS[9], thinkMs: [0, 0] as [number, number] };
+    c = new BotGameController(client, { bot, playerColor: "w", timeControl: null });
+    c.attach();
+    await waitFor(() => c.getState().engine.status === "ready");
+    c.playerMove("e2", "e4");
+    await waitFor(() => c.getState().engine.status === "error");
+    check("repeated failure is reported", c.getState().engine.error === "worker crashed", c.getState().engine.error);
+    healthy = true;
+    c.restartEngine();
+    await waitFor(() => c.getState().history.length === 2);
+    check("restart continues the same game", c.getState().history[0].san === "e4" && c.getState().history[1].san === "e5" && c.getState().engine.status === "ready");
+    c.detach();
+  }
   process.exit(failures ? 1 : 0);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

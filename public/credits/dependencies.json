@@ -592,6 +592,14 @@
     "development": false
   },
   {
+    "name": "@noble/secp256k1",
+    "version": "3.2.0",
+    "licence": "MIT",
+    "path": "node_modules/@noble/secp256k1",
+    "optional": false,
+    "development": false
+  },
+  {
     "name": "@swc/helpers",
     "version": "0.5.23",
     "licence": "Apache-2.0",
@@ -764,6 +772,30 @@
     "version": "4.3.5",
     "licence": "MIT",
     "path": "node_modules/@tailwindcss/postcss",
+    "optional": false,
+    "development": true
+  },
+  {
+    "name": "@trystero-p2p/core",
+    "version": "0.27.0",
+    "licence": "MIT",
+    "path": "node_modules/@trystero-p2p/core",
+    "optional": false,
+    "development": false
+  },
+  {
+    "name": "@trystero-p2p/nostr",
+    "version": "0.27.0",
+    "licence": "MIT",
+    "path": "node_modules/@trystero-p2p/nostr",
+    "optional": false,
+    "development": false
+  },
+  {
+    "name": "@trystero-p2p/ws-relay",
+    "version": "0.27.0",
+    "licence": "MIT",
+    "path": "node_modules/@trystero-p2p/ws-relay",
     "optional": false,
     "development": true
   },
@@ -1120,6 +1152,14 @@
     "development": true
   },
   {
+    "name": "trystero",
+    "version": "0.27.0",
+    "licence": "MIT",
+    "path": "node_modules/trystero",
+    "optional": false,
+    "development": false
+  },
+  {
     "name": "tslib",
     "version": "2.9.1",
     "licence": "0BSD",
@@ -1148,6 +1188,14 @@
     "version": "6.21.0",
     "licence": "MIT",
     "path": "node_modules/undici-types",
+    "optional": false,
+    "development": true
+  },
+  {
+    "name": "ws",
+    "version": "8.23.0",
+    "licence": "MIT",
+    "path": "node_modules/ws",
     "optional": false,
     "development": true
   }

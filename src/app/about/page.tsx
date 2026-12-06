@@ -19,7 +19,7 @@ const CREDITS: Credit[] = [
     label: "Engine",
     name: "Stockfish",
     licence: "GPL v3",
-    note: `Runs in your browser as the unmodified stockfish.js ${engineRelease.packageVersion} lite single-threaded WebAssembly build, in its own Web Worker.`,
+    note: `Runs in your browser as the unmodified stockfish.js ${engineRelease.packageVersion} lite WebAssembly build, in its own Web Worker. When your browser allows it, the multi-threaded build uses several processor cores; otherwise the single-threaded build is used.`,
     links: [
       { href: "https://github.com/official-stockfish/Stockfish", text: "Stockfish source code" },
       { href: engineRelease.sourceUrl, text: "Matching stockfish.js release source" },
@@ -34,6 +34,13 @@ const CREDITS: Credit[] = [
     licence: "GPL v3",
     note: "ffish-es6 0.7.10 supplies variant move generation and game termination for eight modes. Riya uses its own bounded search for local opponents; the full native variant search engine is not bundled. Duck Chess and Fog of War use original experimental rules. Bughouse uses chess.js plus Riya’s linked-board reserve logic, and Four-Player Chess uses original local rules. The 3D sculpture geometry is original and requires no external rendering library.",
     links: [{ href: "https://github.com/fairy-stockfish/Fairy-Stockfish", text: "Fairy-Stockfish source code" }],
+  },
+  {
+    label: "Online play",
+    name: "Trystero",
+    licence: "MIT",
+    note: "Trystero 0.27.0 introduces two browsers through public Nostr relays, encrypting the introduction with the invite link's secret, then connects them directly over WebRTC. Riya runs no server for online games.",
+    links: [{ href: "https://github.com/dmotz/trystero", text: "Trystero source code" }],
   },
   {
     label: "Puzzles",

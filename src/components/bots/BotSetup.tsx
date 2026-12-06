@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SLATE_PIECES } from "@/components/board/SlatePieces";
 import { BOTS, getBot, type Bot } from "@/lib/bots";
@@ -56,7 +57,7 @@ export function BotSetup({ initialBotId, onStart }: Props) {
   return (
     <div className="pt-6 lg:pt-10">
       <h1 className="type-display text-[clamp(2rem,4.5vw,3rem)]">Choose your opponent</h1>
-      <p className="mt-2 max-w-prose text-muted">Ten bots, from someone who just learned the moves to the engine at full strength.</p>
+      <p className="mt-2 max-w-prose text-muted">Ten bots, from someone who just learned the moves to the engine at full strength. Or <Link href="/play/online/" prefetch={false} className="font-semibold text-brass underline underline-offset-2">play a friend online</Link>.</p>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div role="radiogroup" aria-label="Bot" className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">

@@ -50,7 +50,8 @@ export interface BotGameState {
   status: "playing" | "over";
   outcome: GameOutcome | null;
   botThinking: boolean;
-  engine: { status: "loading" | "ready" | "error"; error?: string };
+  /** `restarting` is set while a failed engine is being replaced mid-game. */
+  engine: { status: "loading" | "ready" | "error"; error?: string; restarting?: boolean };
   botLine: { text: string; id: number };
   /** Draw offers are possible again once the game reaches this many plies. */
   drawOfferAvailableAtPly: number;
@@ -143,25 +144,49 @@ export class BotGameController {
   attach() {
     if (this.attached) return;
     this.attached = true;
-    const token = ++this.attachToken;
     this.startTicking();
-    this.engine
-      .init()
-      .then(() => this.engine.newGame())
-      .then(() => {
+    void this.startEngine(false);
+  }
+
+  /**
+   * Gets the engine ready and resumes play. A failed start is retried once with a
+   * fresh worker before the error is shown. With `fresh`, the current worker is
+   * replaced first (used after a failure, or when the player presses Restart).
+   */
+  private async startEngine(fresh: boolean) {
+    const token = ++this.attachToken;
+    if (fresh) this.set({ engine: { status: "loading", restarting: true }, botThinking: false });
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        if (fresh || attempt > 0) await this.engine.restart();
+        else await this.engine.init();
+        await this.engine.newGame();
+        lastError = null;
+        break;
+      } catch (err) {
+        lastError = err;
         if (token !== this.attachToken) return;
-        if (this.state.status !== "playing") return;
-        this.clock?.resume(this.chess.turn());
-        this.publishClock();
-        this.set({ engine: { status: "ready" } });
-        void this.requestBotMove();
-      })
-      .catch((err: unknown) => {
-        if (token !== this.attachToken) return;
-        this.clock?.pause();
-        this.publishClock();
-        this.set({ engine: { status: "error", error: errorText(err) } });
-      });
+      }
+    }
+    if (token !== this.attachToken || this.state.status !== "playing") return;
+    if (lastError) {
+      this.clock?.pause();
+      this.publishClock();
+      this.set({ engine: { status: "error", error: errorText(lastError) } });
+      return;
+    }
+    this.clock?.resume(this.chess.turn());
+    this.publishClock();
+    this.set({ engine: { status: "ready" } });
+    void this.requestBotMove();
+  }
+
+  /** Replaces a stopped engine with a fresh one and carries on with the same game. */
+  restartEngine() {
+    if (!this.attached || this.state.status !== "playing" || this.state.engine.status === "loading") return;
+    this.gen++;
+    void this.startEngine(true);
   }
 
   detach() {
@@ -340,14 +365,32 @@ export class BotGameController {
     if (clockMs !== null) pause = Math.min(pause, clockMs / 60);
     const started = performance.now();
 
-    try {
-      const choice = await chooseBotMove(this.engine, this.bot, {
+    const ask = () =>
+      chooseBotMove(this.engine, this.bot, {
         startFen: DEFAULT_POSITION,
         moves: this.chess.history({ verbose: true }).map(toUci),
         legalMoves: this.chess.moves({ verbose: true }).map(toUci),
-        clockMs,
+        clockMs: this.clock ? this.clock.read(this.botColor) : null,
         incrementMs: this.clock?.incrementMs ?? 0,
       });
+
+    try {
+      let choice: Awaited<ReturnType<typeof ask>>;
+      try {
+        choice = await ask();
+      } catch (firstError) {
+        // One automatic recovery: a stalled or crashed worker is replaced and the
+        // same position is asked again, so a hiccup doesn't end the game.
+        if (gen !== this.gen) return;
+        try {
+          await this.engine.restart();
+          await this.engine.newGame();
+        } catch {
+          throw firstError;
+        }
+        if (gen !== this.gen) return;
+        choice = await ask();
+      }
       const wait = pause - (performance.now() - started);
       if (wait > 0) await sleep(wait);
       if (gen !== this.gen || this.state.status !== "playing") return;

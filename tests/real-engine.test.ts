@@ -11,8 +11,8 @@ import { chooseBotMove } from "../src/engine/botMove";
 import { BOTS } from "../src/lib/bots";
 import { toUci, fromUci } from "../src/game/rules";
 
-function installedEngine(): EngineTransport {
-  const child = spawn(process.execPath, [resolve("public/engine/stockfish-19-lite-single.js")], { stdio: "pipe" });
+function installedEngine(file = "stockfish-19-lite-single.js", setup: string[] = []): EngineTransport {
+  const child = spawn(process.execPath, [resolve("public/engine", file)], { stdio: "pipe" });
   const lines = createInterface({ input: child.stdout });
   let errorListener = (_message: string) => {};
   let terminated = false;
@@ -22,6 +22,8 @@ function installedEngine(): EngineTransport {
   child.stdin.on("error", error => { if (!terminated) errorListener(error.message); });
   child.on("close", (code, signal) => { if (!terminated) errorListener(`Stockfish exited (${code ?? signal}): ${diagnostics}`); });
   return {
+    flavor: file.includes("single") ? "single" : "threaded",
+    setup,
     send: command => { child.stdin.write(command + "\n"); },
     onLine: listener => { lines.on("line", listener); },
     onError: listener => { errorListener = listener; },
@@ -30,7 +32,7 @@ function installedEngine(): EngineTransport {
 }
 
 test("installed Stockfish initializes and returns legal moves for every bot, as white and black", {timeout: 150_000}, async t => {
-  const engine = new StockfishClient(installedEngine);
+  const engine = new StockfishClient(() => installedEngine());
   t.after(() => engine.terminate());
   await engine.init();
   for (const option of ["UCI_LimitStrength", "UCI_Elo", "Skill Level", "MultiPV"]) assert.ok(engine.options.has(option), `Missing ${option}`);
@@ -49,5 +51,24 @@ test("installed Stockfish initializes and returns legal moves for every bot, as 
       assert.ok(chess.move(fromUci(choice.uci)));
       t.diagnostic(`${bot.name} / ${side}: ${choice.uci}`);
     }
+  }
+});
+
+test("installed multi-threaded build starts with several threads and plays legal moves", {timeout: 120_000}, async t => {
+  const engine = new StockfishClient(() => installedEngine("stockfish-19-lite.js", ["setoption name Threads value 2", "setoption name Hash value 32"]));
+  t.after(() => engine.terminate());
+  await engine.init();
+  assert.equal(engine.flavor, "threaded");
+  assert.ok((engine.options.get("Threads")?.max ?? 1) > 1, "multi-threaded build must accept more than one thread");
+  for (const bot of [BOTS[0], BOTS[6], BOTS[9]]) {
+    await engine.newGame();
+    const chess = new Chess();
+    for (let ply = 0; ply < 4; ply++) {
+      const legal = chess.moves({ verbose: true }).map(toUci);
+      const choice = await chooseBotMove(engine, bot, { startFen: DEFAULT_POSITION, moves: chess.history({verbose:true}).map(toUci), legalMoves: legal });
+      assert.ok(choice && legal.includes(choice.uci), `Invalid move from ${bot.name}`);
+      chess.move(fromUci(choice.uci));
+    }
+    t.diagnostic(`${bot.name} (threaded): ${chess.history().join(" ")}`);
   }
 });

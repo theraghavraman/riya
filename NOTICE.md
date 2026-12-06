@@ -8,7 +8,8 @@ Third-party components retain their own licences and copyright notices. Nothing
 in this project changes or removes their upstream attribution requirements.
 
 The browser engine is the separate, unmodified Stockfish.js 19.0.1 lite
-single-threaded WASM program, GPL v3, communicating over UCI. See
+WASM program (single-threaded and multi-threaded builds), GPL v3,
+communicating over UCI. See
 https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.1 and
 https://github.com/official-stockfish/Stockfish. The installer preserves its
 licence and writes a version-specific source pointer and binary hashes. Before

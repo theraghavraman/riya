@@ -45,6 +45,46 @@ claimed to be fully standards-conformant. The original ten variant games are unr
 - CC0 dataset source attribution and original interface, GPL licence and source
   publication links. No third-party product branding in the interface.
 
+## Online play with a friend (no server)
+
+`/play/online/` lets two people play in real time from an invite link, with no
+server of our own:
+
+- **Introduction:** public Nostr relays (listed in `src/config/online.json`, and
+  the only extra hosts the security policy allows) introduce the two browsers.
+  The introduction is encrypted with the secret after `#` in the link, which
+  browsers never send to any server. This uses Trystero 0.27.0 (MIT).
+- **Play:** moves then travel directly between the browsers over WebRTC. Each
+  browser checks every move, keeps its own clock and a full copy of the game,
+  and the copies are compared every few seconds and merged
+  (`src/online/game.ts`, `OnlineGameController.ts`). A reload, a dropped
+  connection or switching devices resumes the game from the same link.
+- **Features:** clocks start after both first moves, plus draw offers, resignation,
+  abort before two moves, claiming a win when the friend's clock runs out or
+  they've been gone a minute, rematch with colours swapped, move review arrows,
+  and finished games under "Games with friends" in My games.
+- **Limits:**
+  - The friend's browser can see your IP address.
+  - Some school, office and mobile networks block the direct connection.
+  - Relay operators can see that a connection is being made.
+  - Results are not trusted ratings.
+
+**Strict networks (optional):** add a TURN relay as repository Actions
+variables `TURN_URLS` (comma-separated), `TURN_USERNAME` and
+`TURN_CREDENTIAL`. Metered's Open Relay has a free tier, but the values become
+public in the site's code, so use a capped free account.
+
+**Tests:**
+- `npm test` includes the simulated-network suite (`tests/online.test.ts`).
+- The real two-browser test uses a local relay and its own build. Never deploy
+  that build:
+
+```sh
+NEXT_PUBLIC_P2P_TEST_RELAY=ws://127.0.0.1:4310 npm run build
+PLAYWRIGHT_MODULE=... npm run test:online-browser
+npm run build   # rebuild normally afterwards
+```
+
 ## Deploy to GitHub Pages
 
 1. Create or reuse a **public** GitHub repository (e.g. `chess-platform`).

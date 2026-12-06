@@ -10,6 +10,8 @@ next-env.d.ts
 /src/generated/
 /public/engine/stockfish-19-lite-single.js
 /public/engine/stockfish-19-lite-single.wasm
+/public/engine/stockfish-19-lite.js
+/public/engine/stockfish-19-lite.wasm
 /public/engine/COPYING.txt
 /public/engine/SOURCE.txt
 

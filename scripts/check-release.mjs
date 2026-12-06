@@ -17,7 +17,7 @@ for (const key of ["NEXT_PUBLIC_PROJECT_SOURCE_URL", "NEXT_PUBLIC_ENGINE_SOURCE_
 if (existsSync("public/engine/manifest.json")) {
   const m = json("public/engine/manifest.json");
   expect(m.packageVersion === release.packageVersion && pkg.dependencies.stockfish === release.packageVersion && lock.packages["node_modules/stockfish"].version === release.packageVersion, "Stockfish version mismatch");
-  for (const name of ["stockfish-19-lite-single.js", "stockfish-19-lite-single.wasm", "COPYING.txt"]) {
+  for (const name of [release.script, release.wasm, release.threadedScript, release.threadedWasm, "COPYING.txt"]) {
     const file = join("public/engine",name);
     if (!existsSync(file)) { failures.push(`Missing ${file}`); continue; }
     const bytes = readFileSync(file);

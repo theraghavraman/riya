@@ -5,13 +5,52 @@
 
 import { publicAsset } from "../lib/sitePaths";
 
+/** Single-threaded build: runs everywhere, no special page setup. */
 export const ENGINE_SCRIPT_URL = publicAsset("/engine/stockfish-19-lite-single.js");
+/** Multi-threaded build of the same engine: needs a cross-origin isolated page (SharedArrayBuffer). */
+export const THREADED_ENGINE_SCRIPT_URL = publicAsset("/engine/stockfish-19-lite.js");
 
 export interface EngineTransport {
   send(command: string): void;
   onLine(listener: (line: string) => void): void;
   onError(listener: (message: string) => void): void;
   terminate(): void;
+  /** Which build is running, for diagnostics and fallback. */
+  flavor?: "single" | "threaded";
+  /** UCI commands sent once after the handshake (e.g. Threads and Hash). */
+  setup?: string[];
+  /** Search threads the build was asked to use. */
+  threads?: number;
+}
+
+export interface EngineFlavor {
+  url: string;
+  flavor: "single" | "threaded";
+  threads: number;
+  hashMb: number;
+}
+
+let threadedFailed = false;
+
+/** Called when the multi-threaded build fails to start; later engines use the single-threaded one. */
+export function markThreadedEngineUnavailable(): void { threadedFailed = true; }
+
+/**
+ * Chooses the engine build for this page. The multi-threaded build is used when
+ * the page is cross-origin isolated (the site's service worker adds the headers
+ * GitHub Pages can't), the device has cores to spare, and it hasn't failed before.
+ * One core is left for the page itself so the board stays responsive.
+ */
+export function chooseEngineFlavor(env: { isolated?: boolean; cores?: number; memoryGb?: number } = {}): EngineFlavor {
+  const g = globalThis as typeof globalThis & { crossOriginIsolated?: boolean; navigator?: Navigator & { deviceMemory?: number } };
+  const isolated = env.isolated ?? (g.crossOriginIsolated === true && typeof SharedArrayBuffer !== "undefined");
+  const cores = env.cores ?? g.navigator?.hardwareConcurrency ?? 1;
+  const memoryGb = env.memoryGb ?? g.navigator?.deviceMemory;
+  const threads = Math.max(1, Math.min(cores - 1, 8));
+  if (!isolated || threadedFailed || threads < 2) return { url: ENGINE_SCRIPT_URL, flavor: "single", threads: 1, hashMb: 16 };
+  // Hash sized to the device. Only some browsers report deviceMemory (in GB); when
+  // it's unknown (e.g. Safari) the smaller table is used to stay clear of memory limits.
+  return { url: THREADED_ENGINE_SCRIPT_URL, flavor: "threaded", threads, hashMb: memoryGb !== undefined && memoryGb >= 4 ? 64 : 32 };
 }
 
 export interface UciOption {
@@ -45,9 +84,14 @@ export interface SearchResult {
   cancelled: boolean;
 }
 
-export function workerTransport(url = ENGINE_SCRIPT_URL): EngineTransport {
-  const worker = new Worker(url);
+export function workerTransport(choice: EngineFlavor = chooseEngineFlavor()): EngineTransport {
+  const worker = new Worker(choice.url);
   return {
+    flavor: choice.flavor,
+    threads: choice.threads,
+    setup: choice.flavor === "threaded"
+      ? [`setoption name Threads value ${choice.threads}`, `setoption name Hash value ${choice.hashMb}`]
+      : [],
     send: (command) => worker.postMessage(command),
     onLine: (listener) => {
       worker.addEventListener("message", (e: MessageEvent) => {
@@ -87,6 +131,51 @@ export function parseInfo(line: string): PvLine | null {
   };
 }
 
+// ---- deadlines that survive a sleeping phone or a background tab ----
+//
+// When a phone locks or the tab goes to the background, the browser can freeze
+// the page and the engine worker together. On return, an overdue timer may run
+// before the worker gets the chance to answer, which used to kill the engine
+// with a false "timed out". A deadline therefore never expires while the page is
+// hidden, within a short grace period after it becomes visible again, or when the
+// timer itself fires far later than scheduled (the event loop was suspended).
+
+const RESUME_GRACE_MS = 5_000;
+const LATE_TIMER_MS = 1_500;
+let resumedAt = -Infinity;
+let watchingVisibility = false;
+
+function watchVisibility() {
+  if (watchingVisibility || typeof document === "undefined" || typeof window === "undefined") return;
+  watchingVisibility = true;
+  const mark = () => { if (!document.hidden) resumedAt = Date.now(); };
+  document.addEventListener("visibilitychange", mark);
+  document.addEventListener("resume", mark);
+  window.addEventListener("pageshow", mark);
+  window.addEventListener("focus", mark);
+}
+
+function pageWasPaused(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.hidden || Date.now() - resumedAt < RESUME_GRACE_MS;
+}
+
+/** setTimeout that waits while the page is hidden or has just been resumed. Returns a cancel function. */
+export function pageAwareTimeout(ms: number, onExpire: () => void): () => void {
+  watchVisibility();
+  let timer: ReturnType<typeof setTimeout>;
+  const arm = (delay: number) => {
+    const armedAt = Date.now();
+    timer = setTimeout(() => {
+      const late = Date.now() - armedAt - delay > LATE_TIMER_MS;
+      if (late || pageWasPaused()) arm(RESUME_GRACE_MS);
+      else onExpire();
+    }, delay);
+  };
+  arm(ms);
+  return () => clearTimeout(timer);
+}
+
 export class StockfishClient {
   private transport: EngineTransport | null = null;
   private listeners = new Set<(line: string) => void>();
@@ -97,6 +186,10 @@ export class StockfishClient {
   private queue: Promise<unknown> = Promise.resolve();
   private epoch = 0;
   readonly options = new Map<string, UciOption>();
+  /** The build that answered the handshake ("single" until one has). */
+  flavor: "single" | "threaded" = "single";
+  /** Search threads in use once loaded. */
+  threads = 1;
 
   constructor(
     private readonly createTransport: () => EngineTransport = () => workerTransport(),
@@ -119,12 +212,19 @@ export class StockfishClient {
     transport.onError((message) => this.fail(transport, new Error(message)));
     const promise = this.exchange<void>(transport, "engine initialization", timeoutMs, (line, done) => {
       if (line.startsWith("option name ")) this.recordOption(line);
-      if (line === "uciok") transport.send("isready");
+      if (line === "uciok") {
+        for (const command of transport.setup ?? []) transport.send(command);
+        transport.send("isready");
+      }
       if (line === "readyok") done(undefined);
     }, () => transport.send("uci")).then(() => {
       if (this.transport !== transport) throw new Error("Engine was replaced.");
       this.ready = true;
+      this.flavor = transport.flavor ?? "single";
+      this.threads = transport.threads ?? 1;
     }).catch((err: unknown) => {
+      // fail() also retires a multi-threaded build that can't start (memory,
+      // browser limits); the next attempt uses the single-threaded build.
       this.fail(transport, asError(err));
       if (this.readyPromise === promise && !this.transport) this.readyPromise = null;
       throw err;
@@ -196,11 +296,19 @@ export class StockfishClient {
 
   terminate(): void {
     this.epoch++;
-    if (this.transport) this.fail(this.transport, new Error("The engine was shut down."));
+    if (this.transport) this.fail(this.transport, new Error("The engine was shut down."), false);
   }
 
-  private fail(transport: EngineTransport, error: Error): void {
+  /** Replaces the worker with a fresh one and waits for its handshake. Pending searches are cancelled. */
+  restart(timeoutMs?: number): Promise<void> {
+    this.terminate();
+    return this.init(timeoutMs);
+  }
+
+  /** `broken` is false for a deliberate shutdown; a broken multi-threaded engine isn't used again. */
+  private fail(transport: EngineTransport, error: Error, broken = true): void {
     if (this.transport !== transport) return;
+    if (broken && transport.flavor === "threaded") markThreadedEngineUnavailable();
     this.transport = null;
     this.ready = false;
     this.searching = false;
@@ -234,7 +342,7 @@ export class StockfishClient {
     return new Promise<T>((resolve, reject) => {
       if (this.transport !== transport) { reject(new Error("Engine was replaced.")); return; }
       let settled = false;
-      const cleanup = () => { clearTimeout(timer); this.listeners.delete(listener); this.pending.delete(fail); };
+      const cleanup = () => { cancelTimer(); this.listeners.delete(listener); this.pending.delete(fail); };
       const done = (value: T) => { if (!settled) { settled = true; cleanup(); resolve(value); } };
       const fail = (err: Error) => { if (!settled) { settled = true; cleanup(); reject(err); } };
       const listener = (line: string) => {
@@ -243,7 +351,7 @@ export class StockfishClient {
           else handle(line, done);
         } catch (err) { fail(asError(err)); }
       };
-      const timer = setTimeout(() => fail(new Error(`${label} timed out.`)), timeoutMs);
+      const cancelTimer = pageAwareTimeout(timeoutMs, () => fail(new Error(`${label} timed out.`)));
       this.listeners.add(listener);
       this.pending.add(fail);
       try { start(); } catch (err) { fail(asError(err)); }

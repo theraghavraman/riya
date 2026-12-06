@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import type { PieceDropHandlerArgs, PieceHandlerArgs, SquareHandlerArgs } from "react-chessboard";
 const Chessboard = dynamic(() => import("react-chessboard").then(m => m.Chessboard), { ssr: false, loading: () => <div className="aspect-square rounded-xl bg-surface-2" role="status" aria-label="Loading 2D board"/> });
@@ -32,6 +32,8 @@ export interface BoardProps {
   queued?: {from:string;to:string}|null;
   /** Extra square marks: a hint ring, or green/red feedback after a move. */
   marks?: Record<string, "hint" | "good" | "bad">;
+  /** Shown directly under the board, above the appearance controls (memoize it to keep the board memoized). */
+  below?: ReactNode;
 }
 
 function subscribeReducedMotion(cb: () => void) {
@@ -53,7 +55,7 @@ function BoardImpl({
   needsPromotion,
   onMove,
   theme: suppliedTheme,
-  marks, arrows, queued,
+  marks, arrows, queued, below,
 }: BoardProps) {
   const prefs=usePreferences();
   const pieces=prefs.pieces==="onyx"?ONYX_PIECES:SLATE_PIECES;
@@ -238,6 +240,7 @@ function BoardImpl({
         />
       )}
     </div>
+    {below}
     {getTargets && <BoardAppearance />}
     </div>
   );

@@ -9,7 +9,7 @@ const read=f=>readFileSync(join('out',f),'utf8');
 const report=JSON.parse(read('launch-report.json'));
 assert.equal(report.basePath,base);assert.equal(report.siteRoot,site.root);
 assert.ok(report.precacheBytes<=report.limits.precacheBytes);assert.ok(report.staticJavaScriptBytes<=report.limits.staticJavaScriptBytes);
-const routes=['','about/','analysis/','competitions/','games/','notifications/','play/bot/','puzzles/','puzzles/daily/','puzzles/duel/','puzzles/sprint/','puzzles/stats/','puzzles/themes/','settings/','variants/','install/','privacy/',...['chess960','three-check','king-of-the-hill','crazyhouse','atomic','antichess','horde','racing-kings','duck-chess','fog-of-war','bughouse','four-player'].map(x=>`variants/${x}/`)];
+const routes=['','about/','analysis/','competitions/','games/','notifications/','play/bot/','play/online/','puzzles/','puzzles/daily/','puzzles/duel/','puzzles/sprint/','puzzles/stats/','puzzles/themes/','settings/','variants/','install/','privacy/',...['chess960','three-check','king-of-the-hill','crazyhouse','atomic','antichess','horde','racing-kings','duck-chess','fog-of-war','bughouse','four-player'].map(x=>`variants/${x}/`)];
 assert.equal(report.routeCount,routes.length);
 const sitemap=read('sitemap.xml'),titles=new Set(),descriptions=new Set();
 for(const route of routes){

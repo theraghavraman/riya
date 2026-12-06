@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { StockfishClient, parseInfo, type EngineTransport } from "../src/engine/StockfishClient";
-import { chooseBotMove, timeBudget } from "../src/engine/botMove";
+import { StockfishClient, chooseEngineFlavor, pageAwareTimeout, parseInfo, type EngineTransport } from "../src/engine/StockfishClient";
+import { LIMITED_EVAL_DEPTH, chooseBotMove, strengthPickDepth, timeBudget } from "../src/engine/botMove";
 import { BOTS } from "../src/lib/bots";
 
 const request = { fen: "start-test", moves: [], go: { depth: 3 } };
@@ -114,4 +114,100 @@ test("an illegal engine response is never disguised as a random or valid move", 
       await assert.rejects(chooseBotMove(f.client, bot, {startFen: "test", moves: [], legalMoves: ["e2e4", "d2d4"], random: () => 0}), /no legal move/);
     }
   } finally { f.client.terminate(); }
+});
+
+test("strength-limited bots stop searching once Stockfish has picked its move", async () => {
+  // Pick depth = 1 + floor(skill level) for Stockfish 19's UCI_Elo mapping.
+  assert.equal(strengthPickDepth(1320), 1);
+  assert.equal(strengthPickDepth(1500), 2);
+  assert.equal(strengthPickDepth(1900), 4);
+  assert.equal(strengthPickDepth(2200), 6);
+  assert.equal(strengthPickDepth(2500), 7);
+  assert.equal(strengthPickDepth(3190), 19);
+  const f = fixture();
+  for (const bot of BOTS) {
+    f.commands.length = 0;
+    await chooseBotMove(f.client, bot, { startFen: "test", moves: [], legalMoves: ["e2e4", "d2d4"], random: () => 0.99 });
+    const go = f.commands.find(c => c.startsWith("go "));
+    if (bot.strategy.kind === "limited") {
+      const depth = Math.max(strengthPickDepth(bot.strategy.elo), LIMITED_EVAL_DEPTH);
+      assert.equal(go, `go depth ${depth} movetime ${bot.strategy.movetimeMs}`, bot.name);
+    } else if (bot.strategy.kind === "full") {
+      assert.equal(go, `go movetime ${bot.strategy.movetimeMs}`, bot.name);
+    }
+  }
+  f.client.terminate();
+});
+
+test("restart replaces a crashed worker with a working one", async () => {
+  const f = fixture("error");
+  await assert.rejects(f.client.search(request), /worker crashed/);
+  await f.client.restart();
+  assert.equal(f.client.isLoaded, true);
+  assert.equal(f.counts().workers, 2);
+  f.client.terminate();
+});
+
+test("a deadline that fires long after it was due waits for the worker instead of failing", async () => {
+  // Simulates a frozen page: the clock jumps forward between arming and firing.
+  const realNow = Date.now;
+  let expired = 0;
+  let skew = 0;
+  Date.now = () => realNow() + skew;
+  try {
+    const cancel = pageAwareTimeout(10, () => { expired++; });
+    skew = 60_000; // the page "slept" for a minute
+    await new Promise(r => setTimeout(r, 40));
+    assert.equal(expired, 0, "a late timer must not report a timeout");
+    cancel();
+    const cancelNormal = pageAwareTimeout(10, () => { expired++; });
+    await new Promise(r => setTimeout(r, 40));
+    assert.equal(expired, 1, "an on-time deadline still expires");
+    cancelNormal();
+  } finally { Date.now = realNow; }
+});
+
+test("the multi-threaded build is chosen only when the page is isolated and cores are free", () => {
+  assert.equal(chooseEngineFlavor({ isolated: false, cores: 8 }).flavor, "single");
+  assert.equal(chooseEngineFlavor({ isolated: true, cores: 2 }).flavor, "single", "one core must stay free for the page");
+  const four = chooseEngineFlavor({ isolated: true, cores: 4, memoryGb: 8 });
+  assert.deepEqual([four.flavor, four.threads, four.hashMb], ["threaded", 3, 64]);
+  assert.match(four.url, /stockfish-19-lite\.js$/);
+  assert.equal(chooseEngineFlavor({ isolated: true, cores: 32 }).threads, 8);
+  assert.equal(chooseEngineFlavor({ isolated: true, cores: 4, memoryGb: 2 }).hashMb, 32);
+  assert.equal(chooseEngineFlavor({ isolated: true, cores: 4 }).hashMb, 32, "unknown memory uses the smaller table");
+});
+
+test("a multi-threaded engine that crashes is replaced by the single-threaded build", async () => {
+  const built: string[] = [];
+  const commands: string[] = [];
+  const client = new StockfishClient(() => {
+    const choice = chooseEngineFlavor({ isolated: true, cores: 4 });
+    built.push(choice.flavor);
+    let line = (_: string) => {}, error = (_: string) => {};
+    return {
+      flavor: choice.flavor,
+      threads: choice.threads,
+      setup: choice.flavor === "threaded" ? [`setoption name Threads value ${choice.threads}`] : [],
+      onLine: cb => { line = cb; }, onError: cb => { error = cb; }, terminate: () => {},
+      send: cmd => {
+        commands.push(cmd);
+        if (cmd === "uci") line("uciok");
+        else if (cmd === "isready") line("readyok");
+        else if (cmd.startsWith("go ")) {
+          if (choice.flavor === "threaded") error("out of memory");
+          else { line("info depth 3 multipv 1 score cp 1 pv e2e4"); line("bestmove e2e4"); }
+        }
+      },
+    };
+  }, { ready: 50, search: 50 });
+  await client.init();
+  assert.equal(client.flavor, "threaded");
+  assert.ok(commands.includes("setoption name Threads value 3"), "threads are configured after the handshake");
+  await assert.rejects(client.search(request), /out of memory/);
+  await client.restart();
+  assert.equal(client.flavor, "single");
+  assert.equal((await client.search(request)).bestmove, "e2e4");
+  assert.deepEqual(built, ["threaded", "single"]);
+  client.terminate();
 });

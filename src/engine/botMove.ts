@@ -37,6 +37,29 @@ export function timeBudget(baseMs: number, clockMs?: number | null, incrementMs 
   return Math.max(1, Math.min(baseMs, Math.max(1, clockMs - 20), Math.max(60, slice)));
 }
 
+/**
+ * Search depth at which Stockfish picks a strength-limited move.
+ *
+ * With UCI_LimitStrength, Stockfish 19 converts UCI_Elo to a skill level and
+ * chooses its (deliberately imperfect) move once the search reaches depth
+ * 1 + level (Skill::time_to_pick in src/search.h). The move picked then is the
+ * one it plays, however long the search keeps running afterwards. Searching past
+ * that depth only spent the bot's whole movetime (0.7 to 1.3 s per move) without
+ * changing its choice, so we stop there instead.
+ */
+export function strengthPickDepth(elo: number): number {
+  const e = (elo - 1320) / (3190 - 1320);
+  const level = Math.min(19, Math.max(0, ((37.2473 * e - 40.8525) * e + 22.2943) * e - 0.311438));
+  return 1 + Math.floor(level);
+}
+
+/**
+ * The limited bots also use their own evaluation to decide on draw offers, so the
+ * search continues a few plies past the pick for a steadier score. This still
+ * finishes in milliseconds; movetime remains as a ceiling for slow devices.
+ */
+export const LIMITED_EVAL_DEPTH = 8;
+
 function softmaxPick(lines: PvLine[], temperatureCp: number, random: () => number): PvLine {
   const scores = lines.map(lineScore);
   const best = Math.max(...scores);
@@ -85,15 +108,19 @@ export async function chooseBotMove(
     return { uci: result.bestmove, evalCp, source: "engine" };
   }
 
+  const elo = s.kind === "limited" ? engine.clampOption("UCI_Elo", s.elo) : 0;
   const options: Record<string, string | number | boolean> =
     s.kind === "limited"
-      ? { UCI_LimitStrength: true, UCI_Elo: engine.clampOption("UCI_Elo", s.elo), "Skill Level": 20, MultiPV: 1 }
+      ? { UCI_LimitStrength: true, UCI_Elo: elo, "Skill Level": 20, MultiPV: 1 }
       : { UCI_LimitStrength: false, "Skill Level": 20, MultiPV: 1 };
+  const movetime = timeBudget(s.movetimeMs, ctx.clockMs, ctx.incrementMs);
 
   const result = await engine.search({
     ...base,
     options,
-    go: { movetime: timeBudget(s.movetimeMs, ctx.clockMs, ctx.incrementMs) },
+    go: s.kind === "limited"
+      ? { depth: Math.max(strengthPickDepth(elo), LIMITED_EVAL_DEPTH), movetime }
+      : { movetime },
   });
   if (result.cancelled) return null;
   const evalCp = result.lines[0] ? lineScore(result.lines[0]) : null;

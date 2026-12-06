@@ -36,7 +36,7 @@ test('worker runtime handles offline and scoped updates without touching another
  const caches={open:async n=>cache(n),keys:async()=>[...all.keys()],delete:async n=>all.delete(n)};
  cache('unrelated-app');cache('riya:/other/:old');cache('riya:/repo/:old');
  const self={registration:{scope:root},clients:{claim:async()=>{claimed=true}},addEventListener:(n,fn)=>{handlers[n]=fn}};
- vm.runInNewContext(read(join(opts.dir,'sw.js')),{self,caches,fetch,URL,Request,Response,console});
+ vm.runInNewContext(read(join(opts.dir,'sw.js')),{self,caches,fetch,URL,Request,Response,Headers,console});
  async function life(name){let pending;handlers[name]({waitUntil:p=>{pending=p}});await pending;}
  async function request(path,{mode='cors',method='GET',headers=new Headers()}={}){let pending;handlers.fetch({request:{url:new URL(path,root).href,mode,method,headers},respondWith:p=>{pending=p}});return pending?await pending:undefined;}
  await life('install');assert.ok(network.includes(root));assert.ok(!network.some(u=>u.includes('/engine/')||u.includes('/puzzle-data/')));
@@ -48,6 +48,8 @@ test('worker runtime handles offline and scoped updates without touching another
  assert.equal(await (await request('play/bot/?bot=zenith',{mode:'navigate'})).text(),root+'play/bot/');
  assert.equal(await (await request('variants/',{mode:'navigate'})).text(),root+'offline.html');
  assert.equal(await (await request('engine/test.wasm')).text(),root+'engine/test.wasm');
+ // Pages and engine files carry the isolation headers GitHub Pages can't send (multi-threaded engine).
+ for(const [path,mode] of [['play/bot/','navigate'],['engine/test.wasm','cors']]){const r=await request(path,{mode});assert.equal(r.headers.get('cross-origin-opener-policy'),'same-origin');assert.equal(r.headers.get('cross-origin-embedder-policy'),'require-corp');}
  assert.equal((await request('puzzle-data/shard-0.json')).status,503);
  assert.equal(await (await request('puzzle-data/shard-29.json')).text(),root+'puzzle-data/shard-29.json');
 });

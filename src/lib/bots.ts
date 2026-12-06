@@ -41,7 +41,10 @@ export interface Bot {
   tagline: string;
   bio: string;
   strategy: BotStrategy;
-  /** Minimum and maximum "human" thinking pause, in ms. */
+  /**
+   * Minimum and maximum "human" pause before a reply, in ms. The engine search runs
+   * during the pause, so this is the shortest time a reply can take, not extra time.
+   */
   thinkMs: [number, number];
   /** Accepts a draw offer when its own evaluation (centipawns, its point of view) is at or below this. */
   drawAcceptCp: number;
@@ -58,7 +61,7 @@ export const BOTS: Bot[] = [
     tagline: "Just hatched, already playing.",
     bio: "Tumble knows how every piece moves, most of the time. Leaves things hanging and is delighted by any capture, theirs or yours.",
     strategy: { kind: "casual", skillLevel: 0, depth: 2, multiPv: 10, randomMoveChance: 0.4, weakPickChance: 0.5, temperatureCp: 450 },
-    thinkMs: [500, 1400],
+    thinkMs: [300, 700],
     drawAcceptCp: 250,
     lines: {
       greet: ["Hi! I'm Tumble. Which one is the horsey again?", "Ooh, a game! I'll try my very best."],
@@ -78,7 +81,7 @@ export const BOTS: Bot[] = [
     tagline: "Slow and steady. Mostly slow.",
     bio: "A patient tortoise who likes to push pawns and think about lunch. Spots one-move threats but rarely two.",
     strategy: { kind: "casual", skillLevel: 1, depth: 4, multiPv: 8, randomMoveChance: 0.2, weakPickChance: 0.5, temperatureCp: 260 },
-    thinkMs: [700, 1800],
+    thinkMs: [350, 800],
     drawAcceptCp: 180,
     lines: {
       greet: ["Hello there. No rush. Take all the time you need.", "Let's have a nice, calm game."],
@@ -98,7 +101,7 @@ export const BOTS: Bot[] = [
     tagline: "Sets traps, sometimes falls in them.",
     bio: "A sly fox who loves forks and quick checkmates. Grabs every pawn you offer, even the poisoned ones.",
     strategy: { kind: "casual", skillLevel: 3, depth: 5, multiPv: 6, randomMoveChance: 0.1, weakPickChance: 0.45, temperatureCp: 150 },
-    thinkMs: [600, 1600],
+    thinkMs: [300, 700],
     drawAcceptCp: 100,
     lines: {
       greet: ["Watch your knights. I'm hungry.", "Let's see if you spot my little surprise."],
@@ -118,7 +121,7 @@ export const BOTS: Bot[] = [
     tagline: "Knows her openings by heart.",
     bio: "A tidy otter with a well-organised repertoire. Very comfortable in the opening, less so when the board gets messy.",
     strategy: { kind: "casual", skillLevel: 6, depth: 7, multiPv: 4, randomMoveChance: 0.03, weakPickChance: 0.35, temperatureCp: 70 },
-    thinkMs: [600, 1500],
+    thinkMs: [300, 650],
     drawAcceptCp: 40,
     lines: {
       greet: ["I've prepared for this. Let's begin.", "Good luck. Mind your development."],
@@ -138,7 +141,7 @@ export const BOTS: Bot[] = [
     tagline: "Defends first, asks questions later.",
     bio: "A careful defender who keeps the king safe and the pawns connected. Hard to break, but slow to attack.",
     strategy: { kind: "limited", elo: 1500, movetimeMs: 700 },
-    thinkMs: [700, 1600],
+    thinkMs: [300, 650],
     drawAcceptCp: 20,
     lines: {
       greet: ["My walls are ready. Show me what you've got.", "Let's see if you can get through."],
@@ -158,7 +161,7 @@ export const BOTS: Bot[] = [
     tagline: "Gambits for breakfast.",
     bio: "Plays for the attack from move one. Sacrifices material for initiative and sometimes overcooks it.",
     strategy: { kind: "limited", elo: 1700, movetimeMs: 800 },
-    thinkMs: [600, 1400],
+    thinkMs: [250, 600],
     drawAcceptCp: 0,
     lines: {
       greet: ["Hope you like it spicy.", "I'm coming for your king. Fair warning."],
@@ -178,7 +181,7 @@ export const BOTS: Bot[] = [
     tagline: "Hovers, waits, strikes.",
     bio: "A sharp tactician who sees combinations a few moves deep. Patient until the moment it isn't.",
     strategy: { kind: "limited", elo: 1900, movetimeMs: 900 },
-    thinkMs: [500, 1300],
+    thinkMs: [250, 550],
     drawAcceptCp: 0,
     lines: {
       greet: ["I see the whole board from up here.", "Let's play."],
@@ -198,7 +201,7 @@ export const BOTS: Bot[] = [
     tagline: "Cold, precise, unhurried.",
     bio: "Plays like a stone wall with a plan. Converts small advantages without fuss and rarely blunders.",
     strategy: { kind: "limited", elo: 2200, movetimeMs: 1100 },
-    thinkMs: [500, 1200],
+    thinkMs: [200, 500],
     drawAcceptCp: -20,
     lines: {
       greet: ["Begin when ready.", "Precision decides. Let's see yours."],
@@ -218,7 +221,7 @@ export const BOTS: Bot[] = [
     tagline: "Grinds endgames into the night.",
     bio: "A deep, patient player who is happiest with few pieces left on the board. Squeezes the life out of equal positions.",
     strategy: { kind: "limited", elo: 2500, movetimeMs: 1300 },
-    thinkMs: [400, 1100],
+    thinkMs: [200, 450],
     drawAcceptCp: -40,
     lines: {
       greet: ["Long games are the best games.", "Shall we play into the evening?"],
@@ -238,7 +241,7 @@ export const BOTS: Bot[] = [
     tagline: "The engine with the skill limiter off.",
     bio: "Unrestricted skill on the lightweight Stockfish build. Beating it is very hard; drawing it is an achievement.",
     strategy: { kind: "full", movetimeMs: 1600 },
-    thinkMs: [300, 900],
+    thinkMs: [150, 400],
     drawAcceptCp: -60,
     lines: {
       greet: ["Full strength. No handicap.", "Ready when you are."],

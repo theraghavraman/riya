@@ -1,16 +1,26 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { FirstIcon, LastIcon, NextIcon, PrevIcon } from "./icons";
+import { MoveNav } from "./MoveNav";
 
 interface Props {
   sans: string[];
   /** Ply currently shown on the board (0 = start position). */
   shownPly: number;
   onSelect: (ply: number) => void;
+  /** Classes for the wrapper of the arrow bar at the foot of the list (e.g. "hidden lg:block" when phones show it under the board). */
+  navClassName?: string;
+  /** Height rules for the scrolling list. The default fills the side panel on large screens. */
+  listClassName?: string;
 }
 
-export function MoveList({ sans, shownPly, onSelect }: Props) {
+export function MoveList({
+  sans,
+  shownPly,
+  onSelect,
+  navClassName = "",
+  listClassName = "max-h-40 min-h-24 lg:max-h-none lg:min-h-0 lg:flex-1",
+}: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const live = sans.length;
 
@@ -39,33 +49,17 @@ export function MoveList({ sans, shownPly, onSelect }: Props) {
     );
   }
 
-  const nav = (label: string, Icon: typeof FirstIcon, ply: number, disabled: boolean) => (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={() => onSelect(ply)}
-      className="grid h-9 flex-1 place-items-center rounded-md text-ink hover:bg-surface-2 disabled:opacity-35 disabled:hover:bg-transparent"
-    >
-      <Icon className="size-5" />
-    </button>
-  );
-
   return (
     <div className="flex min-h-0 flex-col rounded-lg border border-line bg-surface">
-      <div ref={scroller} className="max-h-40 min-h-24 overflow-y-auto py-1 lg:max-h-none lg:min-h-0 lg:flex-1">
+      <div ref={scroller} className={`overflow-y-auto py-1 ${listClassName}`}>
         {rows.length ? (
           <ol aria-label="Moves">{rows}</ol>
         ) : (
           <p className="px-3 py-2 text-sm text-muted">Moves will appear here.</p>
         )}
       </div>
-      <div className="flex gap-1 border-t border-line p-1">
-        {nav("First move", FirstIcon, 0, shownPly === 0)}
-        {nav("Previous move", PrevIcon, Math.max(0, shownPly - 1), shownPly === 0)}
-        {nav("Next move", NextIcon, Math.min(live, shownPly + 1), shownPly >= live)}
-        {nav("Latest move", LastIcon, live, shownPly >= live)}
+      <div className={navClassName}>
+        <MoveNav sans={sans} shownPly={shownPly} onSelect={onSelect} />
       </div>
     </div>
   );
@@ -76,9 +70,10 @@ function MoveButton({ san, ply, active, onSelect }: { san: string; ply: number; 
     <button
       type="button"
       data-ply={ply}
+      title={san}
       aria-current={active ? "step" : undefined}
       onClick={() => onSelect(ply)}
-      className={`mx-0.5 rounded px-2 py-0.5 text-left font-medium ${active ? "bg-brass/30 text-ink" : "text-ink/90 hover:bg-surface-2"}`}
+      className={`mx-0.5 truncate rounded px-2 py-0.5 text-left font-medium ${active ? "bg-brass/30 text-ink" : "text-ink/90 hover:bg-surface-2"}`}
     >
       {san}
     </button>

@@ -1,0 +1,13 @@
+{
+  "appId": "riya-chess/online-v1",
+  "relays": [
+    "wss://relay.primal.net",
+    "wss://relay.nostr.net",
+    "wss://relay.snort.social",
+    "wss://nostr.azzamo.net",
+    "wss://relay.ditto.pub",
+    "wss://nostr-pub.wellorder.net",
+    "wss://yabu.me",
+    "wss://relay.nostr.com"
+  ]
+}

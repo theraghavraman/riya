@@ -14,6 +14,13 @@
     "kind": "build"
   },
   {
+    "name": "@trystero-p2p/ws-relay",
+    "version": "0.27.0",
+    "license": "MIT",
+    "url": "https://github.com/dmotz/trystero",
+    "kind": "build"
+  },
+  {
     "name": "@types/node",
     "version": "22.20.7",
     "license": "MIT",
@@ -91,6 +98,13 @@
     "kind": "build"
   },
   {
+    "name": "trystero",
+    "version": "0.27.0",
+    "license": "MIT",
+    "url": "https://github.com/dmotz/trystero",
+    "kind": "runtime"
+  },
+  {
     "name": "tsx",
     "version": "4.23.15",
     "license": "MIT",
@@ -102,6 +116,13 @@
     "version": "5.9.3",
     "license": "Apache-2.0",
     "url": "https://github.com/microsoft/TypeScript",
+    "kind": "build"
+  },
+  {
+    "name": "ws",
+    "version": "8.23.0",
+    "license": "MIT",
+    "url": "https://github.com/websockets/ws",
     "kind": "build"
   }
 ]

@@ -34,9 +34,10 @@ export default function HomePage() {
           >
             Play a bot
           </Link>
+          <Link prefetch={false} href="/play/online/" className="ml-3 mt-4 inline-flex min-h-12 items-center rounded-lg border border-line bg-surface px-5 font-semibold hover:bg-surface-2">Play a friend</Link>
           <Link prefetch={false} href="/puzzles" className="ml-3 mt-4 inline-flex min-h-12 items-center rounded-lg border border-line bg-surface px-5 font-semibold hover:bg-surface-2">Solve puzzles</Link>
           <Link prefetch={false} href="/variants" className="mt-4 ml-3 inline-flex min-h-12 items-center rounded-lg border border-line bg-surface px-5 font-semibold hover:bg-surface-2">Explore variants</Link>
-          <div className="mt-7 flex flex-wrap gap-3 text-sm text-muted"><span>10 bot levels</span><span>·</span><span>Daily puzzles</span><span>·</span><span>3D boards</span><span>·</span><span>Local play</span></div>
+          <div className="mt-7 flex flex-wrap gap-3 text-sm text-muted"><span>10 bot levels</span><span>·</span><span>Daily puzzles</span><span>·</span><span>3D boards</span><span>·</span><span>Play friends online</span></div>
         </div>
         <figure>
           <Board id="home-board" fen={opera.fen} orientation="white" lastMove={opera.lastMove} checkSquare="e8" />
