@@ -33,7 +33,17 @@ export const sharedMetadata: Metadata = {
   applicationName: "Riya Chess",
   manifest: publicAsset("/manifest.webmanifest"),
   appleWebApp: { capable: true, title: "Riya", statusBarStyle: "default" },
-  icons: { apple: [{url: publicAsset("/brand/icon-180.png"), sizes: "180x180", type: "image/png"}] },
+  // Listing any icon here replaces Next's automatic <link rel="icon"> for src/app/icon.svg,
+  // so the browser-tab icons are listed explicitly too.
+  icons: {
+    icon: [
+      {url: publicAsset("/icon.svg"), type: "image/svg+xml"},
+      {url: publicAsset("/brand/favicon-32.png"), sizes: "32x32", type: "image/png"},
+      {url: publicAsset("/brand/favicon-16.png"), sizes: "16x16", type: "image/png"},
+    ],
+    shortcut: [{url: publicAsset("/brand/favicon-32.png"), type: "image/png"}],
+    apple: [{url: publicAsset("/brand/icon-180.png"), sizes: "180x180", type: "image/png"}],
+  },
   referrer: "no-referrer",
   formatDetection: { telephone: false },
 };
