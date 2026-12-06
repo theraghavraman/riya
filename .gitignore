@@ -1,0 +1,32 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.env
+.env.local
+
+# Generated at install time
+/src/generated/
+/public/engine/stockfish-19-lite-single.js
+/public/engine/stockfish-19-lite-single.wasm
+/public/engine/COPYING.txt
+/public/engine/SOURCE.txt
+
+# Reserved data directory (future phases)
+/data/
+/public/engine/manifest.json
+/public/credits/notices/
+
+# Local browser-test artifacts
+/playwright-report/
+/test-results/
+.DS_Store
+
+# Generated puzzle assets (CI imports the full catalogue)
+/public/puzzle-data/
+
+/public/variant-engine/ffish.js
+/public/variant-engine/ffish.wasm
+/public/variant-engine/manifest.json
+/public/variant-engine/COPYING.txt

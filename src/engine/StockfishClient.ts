@@ -1,0 +1,266 @@
+// A small UCI client for Stockfish. In the browser the engine runs as a separate
+// program inside a Web Worker (public/engine, GPL v3); we only exchange UCI text
+// lines with it. The transport is pluggable so the same client can be driven by
+// the Node build of the engine in tests.
+
+import { publicAsset } from "../lib/sitePaths";
+
+export const ENGINE_SCRIPT_URL = publicAsset("/engine/stockfish-19-lite-single.js");
+
+export interface EngineTransport {
+  send(command: string): void;
+  onLine(listener: (line: string) => void): void;
+  onError(listener: (message: string) => void): void;
+  terminate(): void;
+}
+
+export interface UciOption {
+  type: string;
+  default?: string;
+  min?: number;
+  max?: number;
+}
+
+export interface PvLine {
+  multipv: number;
+  depth: number;
+  /** Centipawns from the side to move's point of view (null when a mate score). */
+  cp: number | null;
+  /** Moves to mate; positive = side to move mates. */
+  mate: number | null;
+  pv: string[];
+}
+
+export interface SearchRequest {
+  /** Starting position FEN plus the UCI moves played since (keeps repetition history). */
+  fen: string;
+  moves: string[];
+  options?: Record<string, string | number | boolean>;
+  go: { depth?: number; movetime?: number; nodes?: number };
+}
+
+export interface SearchResult {
+  bestmove: string | null;
+  lines: PvLine[];
+  cancelled: boolean;
+}
+
+export function workerTransport(url = ENGINE_SCRIPT_URL): EngineTransport {
+  const worker = new Worker(url);
+  return {
+    send: (command) => worker.postMessage(command),
+    onLine: (listener) => {
+      worker.addEventListener("message", (e: MessageEvent) => {
+        // The build also posts non-string progress objects while loading; skip those.
+        if (typeof e.data === "string") e.data.split("\n").forEach((l) => l && listener(l));
+      });
+    },
+    onError: (listener) => {
+      worker.addEventListener("error", (e: ErrorEvent) => listener(e.message || "Engine worker failed to start"));
+    },
+    terminate: () => worker.terminate(),
+  };
+}
+
+export function parseInfo(line: string): PvLine | null {
+  if (!line.startsWith("info ") || !line.includes(" pv ")) return null;
+  if (line.includes(" lowerbound") || line.includes(" upperbound")) return null;
+  const t = line.trim().split(/\s+/);
+  const at = (key: string) => t.indexOf(key);
+  const num = (key: string) => {
+    const i = at(key);
+    return i >= 0 ? Number(t[i + 1]) : NaN;
+  };
+  const depth = num("depth");
+  const multipv = num("multipv");
+  const s = at("score");
+  if (s < 0 || Number.isNaN(depth)) return null;
+  const kind = t[s + 1];
+  const value = Number(t[s + 2]);
+  const pv = t.slice(at("pv") + 1);
+  return {
+    multipv: Number.isNaN(multipv) ? 1 : multipv,
+    depth,
+    cp: kind === "cp" ? value : null,
+    mate: kind === "mate" ? value : null,
+    pv,
+  };
+}
+
+export class StockfishClient {
+  private transport: EngineTransport | null = null;
+  private listeners = new Set<(line: string) => void>();
+  private pending = new Set<(error: Error) => void>();
+  private readyPromise: Promise<void> | null = null;
+  private ready = false;
+  private searching = false;
+  private queue: Promise<unknown> = Promise.resolve();
+  private epoch = 0;
+  readonly options = new Map<string, UciOption>();
+
+  constructor(
+    private readonly createTransport: () => EngineTransport = () => workerTransport(),
+    private readonly timeouts = { ready: 10_000, search: 30_000 },
+  ) {}
+
+  get isLoaded(): boolean { return this.ready; }
+
+  /** One UCI handshake per worker, including concurrent callers. */
+  init(timeoutMs = 20_000): Promise<void> {
+    if (this.readyPromise) return this.readyPromise;
+    if (typeof WebAssembly === "undefined") return Promise.reject(new Error("WebAssembly is unavailable."));
+    let transport: EngineTransport;
+    try { transport = this.createTransport(); }
+    catch (err) { return Promise.reject(err); }
+    this.transport = transport;
+    transport.onLine((line) => {
+      if (this.transport === transport) this.listeners.forEach((l) => l(line.trim()));
+    });
+    transport.onError((message) => this.fail(transport, new Error(message)));
+    const promise = this.exchange<void>(transport, "engine initialization", timeoutMs, (line, done) => {
+      if (line.startsWith("option name ")) this.recordOption(line);
+      if (line === "uciok") transport.send("isready");
+      if (line === "readyok") done(undefined);
+    }, () => transport.send("uci")).then(() => {
+      if (this.transport !== transport) throw new Error("Engine was replaced.");
+      this.ready = true;
+    }).catch((err: unknown) => {
+      this.fail(transport, asError(err));
+      if (this.readyPromise === promise && !this.transport) this.readyPromise = null;
+      throw err;
+    });
+    this.readyPromise = promise;
+    return promise;
+  }
+
+  clampOption(name: string, value: number): number {
+    const o = this.options.get(name);
+    return Math.min(o?.max ?? value, Math.max(o?.min ?? value, value));
+  }
+
+  newGame(): Promise<void> {
+    const epoch = this.epoch;
+    return this.enqueue(async () => {
+      if (epoch !== this.epoch) throw new Error("New game cancelled.");
+      await this.init();
+      if (epoch !== this.epoch) throw new Error("New game cancelled.");
+      const transport = this.requireTransport();
+      transport.send("ucinewgame");
+      await this.isReady(transport);
+    });
+  }
+
+  search(req: SearchRequest): Promise<SearchResult> {
+    const epoch = this.epoch;
+    const cancelled = (): SearchResult => ({ bestmove: null, lines: [], cancelled: true });
+    return this.enqueue(async () => {
+      if (epoch !== this.epoch) return cancelled();
+      await this.init();
+      if (epoch !== this.epoch) return cancelled();
+      const transport = this.requireTransport();
+      try {
+        for (const [name, value] of Object.entries(req.options ?? {})) {
+          transport.send(`setoption name ${name} value ${value}`);
+        }
+        await this.isReady(transport);
+        if (epoch !== this.epoch) return cancelled();
+        const position = `position fen ${req.fen}${req.moves.length ? ` moves ${req.moves.join(" ")}` : ""}`;
+        const go = Object.entries(req.go).filter(([, v]) => v !== undefined)
+          .map(([k, v]) => `${k} ${Math.max(1, Math.round(v as number))}`).join(" ");
+        const lines = new Map<number, PvLine>();
+        this.searching = true;
+        return await this.exchange<SearchResult>(transport, "engine search", this.timeouts.search, (line, done) => {
+          const info = parseInfo(line);
+          if (info) lines.set(info.multipv, info);
+          else if (line.startsWith("bestmove")) {
+            const move = line.split(/\s+/)[1];
+            done({ bestmove: move && move !== "(none)" && move !== "0000" ? move : null,
+              lines: [...lines.values()].sort((a, b) => a.multipv - b.multipv), cancelled: epoch !== this.epoch });
+          }
+        }, () => { transport.send(position); transport.send(`go ${go}`); });
+      } catch (err) {
+        this.fail(transport, asError(err));
+        throw err;
+      } finally { if (this.transport === transport) this.searching = false; }
+    });
+  }
+
+  /** Cancel active searches, then wait for their bestmove before the next search. */
+  cancelAll(): void {
+    this.epoch++;
+    const transport = this.transport;
+    if (transport && this.searching) {
+      try { transport.send("stop"); } catch (err) { this.fail(transport, asError(err)); }
+    }
+  }
+
+  terminate(): void {
+    this.epoch++;
+    if (this.transport) this.fail(this.transport, new Error("The engine was shut down."));
+  }
+
+  private fail(transport: EngineTransport, error: Error): void {
+    if (this.transport !== transport) return;
+    this.transport = null;
+    this.ready = false;
+    this.searching = false;
+    this.readyPromise = null;
+    this.options.clear();
+    for (const reject of [...this.pending]) reject(error);
+    this.listeners.clear();
+    try { transport.terminate(); } catch { /* already stopped */ }
+  }
+
+  private requireTransport(): EngineTransport {
+    if (!this.transport) throw new Error("Engine is not running.");
+    return this.transport;
+  }
+
+  private enqueue<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(task, task);
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  private isReady(transport: EngineTransport): Promise<void> {
+    return this.exchange<void>(transport, "engine readiness", this.timeouts.ready,
+      (line, done) => { if (line === "readyok") done(undefined); }, () => transport.send("isready"))
+      .catch((err: unknown) => { this.fail(transport, asError(err)); throw err; });
+  }
+
+  /** Every wait has a deadline and is rejected on transport failure or shutdown. */
+  private exchange<T>(transport: EngineTransport, label: string, timeoutMs: number,
+    handle: (line: string, done: (value: T) => void) => void, start: () => void): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      if (this.transport !== transport) { reject(new Error("Engine was replaced.")); return; }
+      let settled = false;
+      const cleanup = () => { clearTimeout(timer); this.listeners.delete(listener); this.pending.delete(fail); };
+      const done = (value: T) => { if (!settled) { settled = true; cleanup(); resolve(value); } };
+      const fail = (err: Error) => { if (!settled) { settled = true; cleanup(); reject(err); } };
+      const listener = (line: string) => {
+        try {
+          if (line.startsWith("error ")) fail(new Error(line.slice(6)));
+          else handle(line, done);
+        } catch (err) { fail(asError(err)); }
+      };
+      const timer = setTimeout(() => fail(new Error(`${label} timed out.`)), timeoutMs);
+      this.listeners.add(listener);
+      this.pending.add(fail);
+      try { start(); } catch (err) { fail(asError(err)); }
+    });
+  }
+
+  private recordOption(line: string) {
+    const m = line.match(/^option name (.+?) type (\S+)(.*)$/);
+    if (!m) return;
+    const rest = m[3];
+    const get = (k: string) => rest.match(new RegExp(`\\b${k} (\\S+)`))?.[1];
+    this.options.set(m[1], { type: m[2], default: get("default"),
+      min: get("min") !== undefined ? Number(get("min")) : undefined,
+      max: get("max") !== undefined ? Number(get("max")) : undefined });
+  }
+}
+
+function asError(value: unknown): Error {
+  return value instanceof Error ? value : new Error(String(value));
+}

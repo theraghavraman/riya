@@ -1,0 +1,157 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Riya: orchid, ivory and plum. The historic token names are retained for compatibility. */
+:root {
+  --bg: #f5f1f7;
+  --surface: #fffafd;
+  --surface-2: #eee6f1;
+  --ink: #292338;
+  --muted: #665b74;
+  --line: #ded4e5;
+  --brass: #7650a8;
+  --brass-hover: #62418e;
+  --on-brass: #ffffff;
+  --danger: #b93b28;
+  --ok: #2f7a55;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #1c1927;
+  --surface: #262133;
+  --surface-2: #322a43;
+  --ink: #f6eef8;
+  --muted: #bbb0c9;
+  --line: #463a56;
+  --brass: #c7a8f1;
+  --brass-hover: #dec4ff;
+  --on-brass: #21152f;
+  --danger: #ef6b56;
+  --ok: #5fbf8c;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brass: var(--brass);
+  --color-brass-hover: var(--brass-hover);
+  --color-on-brass: var(--on-brass);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  min-height: 100dvh;
+}
+
+/* Archivo's width axis is the typographic motif: wide for headlines, narrow for clocks. */
+.type-display {
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.02;
+}
+.type-wide {
+  font-stretch: 112%;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+.type-clock {
+  font-stretch: 72%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+@keyframes bubble-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.bubble-in { animation: bubble-in 220ms ease-out; }
+
+@keyframes thinking {
+  0%, 80%, 100% { opacity: 0.25; }
+  40% { opacity: 1; }
+}
+.thinking-dot { animation: thinking 1.2s infinite ease-in-out; }
+.thinking-dot:nth-child(2) { animation-delay: 0.15s; }
+.thinking-dot:nth-child(3) { animation-delay: 0.3s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* A framed playing surface, with stronger contrast and touch-friendly preferences. */
+.riya-board-shell { border-radius: 13px; }
+.riya-board-shell > [data-fen] { border-radius: 12px; outline: 1px solid var(--line); box-shadow: 0 10px 24px #20182d21, 0 2px 4px #20182d15; }
+.riya-piece { display:block; filter:drop-shadow(0 2px 1px #20192b25); }
+.riya-board-appearance { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:10px 0 3px; font-size:12px; font-weight:600; color:var(--muted); }
+.riya-swatch { width:28px; height:28px; border-radius:8px; border:1px solid var(--line); cursor:pointer; }
+.riya-swatch[aria-pressed=true] { outline:2px solid var(--brass); outline-offset:2px; }
+.riya-board-grid { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); aspect-ratio:1; overflow:hidden; border-radius:12px; box-shadow:0 10px 24px #20182d25; }
+.riya-square { position:relative; aspect-ratio:1; padding:0; display:grid; place-items:center; min-width:0; border:0; isolation:isolate; cursor:pointer; }
+.riya-square:focus-visible { outline:3px solid #ffd08b; outline-offset:-3px; z-index:2; }
+.riya-square .riya-piece { width:92%; height:92%; pointer-events:none; }
+.riya-square[aria-disabled=true] { cursor:default; }
+.riya-wordmark { font-size:1.65rem; font-weight:800; letter-spacing:-.075em; line-height:1; }
+.riya-card { border:1px solid var(--line); border-radius:18px; background:var(--surface); padding:1.25rem; }
+.riya-eyebrow { font-size:.72rem; font-weight:750; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); }
+/* Phase 5: shared study and local competition controls. */
+.riya-button,.riya-primary{display:inline-flex;align-items:center;justify-content:center;min-height:42px;border-radius:10px;padding:8px 13px;font-size:.875rem;font-weight:650;gap:6px;cursor:pointer;line-height:1.2;}
+.riya-button{border:1px solid var(--line);background:var(--surface-2);color:var(--ink)}.riya-button:hover{border-color:var(--brass)}.riya-button[aria-pressed=true]{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
+.riya-primary{background:var(--brass);color:var(--on-brass)}.riya-primary:hover{background:var(--brass-hover)}.riya-button:disabled,.riya-primary:disabled{opacity:.45;cursor:not-allowed}
+.riya-input{display:block;width:100%;min-height:42px;margin-top:4px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--ink)}
+.riya-quality{display:inline-grid;width:1.45rem;height:1.45rem;place-items:center;border-radius:7px;background:var(--surface-2);font-weight:800}.riya-quality.best,.riya-quality.good{color:var(--ok)}.riya-quality.inaccuracy,.riya-quality.mistake{color:var(--brass)}.riya-quality.blunder{color:var(--danger)}
+/* Riya spatial table. Geometry is projected in SVG, with no GPU or network dependency. */
+.riya-spatial-board{display:block;width:100%;height:auto;overflow:visible;background:radial-gradient(ellipse at 50% 75%,#31263d24,transparent 70%);touch-action:none;user-select:none;filter:drop-shadow(0 8px 8px #20162a27)}
+.riya-spatial-board [data-square]{cursor:inherit}.riya-spatial-square{cursor:pointer!important;outline:none}.riya-spatial-square:focus-visible>rect:first-child{stroke:#f6bd62;stroke-width:.06}
+.riya-view{min-height:32px;padding:3px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--ink);font-size:.75rem;cursor:pointer}.riya-view[aria-pressed=true]{color:var(--on-brass);background:var(--brass);border-color:var(--brass)}
+.riya-cross-board{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));aspect-ratio:1;gap:0;min-width:0}.riya-cross-board button{position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:1;cursor:pointer;padding:0}.riya-cross-board button:focus-visible{outline:2px solid #f8c465;outline-offset:-2px;z-index:1}
+
+/* Phase 7: accessible, touch-friendly launch navigation. */
+.riya-header{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.riya-nav-link{display:inline-flex;align-items:center;min-height:44px;padding:0 .65rem;border-radius:9999px;font-size:.875rem;font-weight:600;white-space:nowrap}
+.riya-mobile-menu{flex:0 0 100%;min-width:0}
+.riya-menu-toggle{display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:44px;padding:.25rem .75rem;border-radius:10px;background:var(--surface-2);font-weight:650;color:var(--ink);list-style:none}
+.riya-menu-toggle::-webkit-details-marker{display:none}
+.riya-mobile-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:6px 0}
+.riya-mobile-links .riya-nav-link{border-radius:8px}
+.riya-skip-link{position:fixed;z-index:1000;left:1rem;top:1rem;transform:translateY(-200%);background:var(--brass);color:var(--on-brass);border-radius:8px;padding:12px 16px;font-weight:700}
+.riya-skip-link:focus{transform:none}
+.riya-button,.riya-primary,.riya-view{min-height:44px}.riya-view{min-width:44px}
+.riya-spatial-board{touch-action:auto}
+.riya-interactive-board{touch-action:none}
+@media(min-width:1024px){.riya-mobile-menu{display:none}}
+@media(max-width:639px){
+ .riya-card{padding:1rem;min-width:0}
+ .riya-swatch{width:44px;height:44px}
+ .riya-input,input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}
+ .riya-board-appearance{flex-wrap:wrap}
+ .riya-board-shell{min-width:0}
+}

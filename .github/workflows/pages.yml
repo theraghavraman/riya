@@ -1,0 +1,102 @@
+name: Verify and deploy Riya Phase 7
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      pages: read
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      NEXT_PUBLIC_PROJECT_SOURCE_URL: https://github.com/${{ github.repository }}/archive/${{ github.sha }}.tar.gz
+      NEXT_PUBLIC_VARIANT_SOURCE_URL: ${{ vars.VARIANT_SOURCE_URL }}
+      NEXT_PUBLIC_ENGINE_SOURCE_URL: ${{ vars.ENGINE_SOURCE_URL }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Read GitHub Pages URL and repository prefix
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Configure static export
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          echo "NEXT_PUBLIC_BASE_PATH=$PAGES_BASE_PATH" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SITE_URL=$PAGES_BASE_URL" >> "$GITHUB_ENV"
+      - run: npm ci --no-audit --no-fund
+      - name: Audit production dependency advisories
+        run: npm run audit:production
+      - name: Cache upstream puzzle snapshot (change PUZZLE_DATA_VERSION to refresh)
+        uses: actions/cache@v4
+        with:
+          path: data/puzzles.csv.zst
+          key: puzzle-source-${{ vars.PUZZLE_DATA_VERSION || 'initial-v1' }}
+      - name: Import exactly 100000 quality puzzles
+        run: npm run puzzles:import
+      - name: Typecheck, puzzle checks, real Stockfish and production export
+        run: npm run verify:phase7
+      - name: Install isolated browser-test tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/chess-browser-tools" --no-save --package-lock=false playwright@1.58.2
+          "$RUNNER_TEMP/chess-browser-tools/node_modules/.bin/playwright" install --with-deps chromium
+          echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/chess-browser-tools/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
+      - name: Test real Web Worker, desktop and mobile bot play, saves and PGN
+        run: npm run test:browser
+      - name: Verify puzzle browser interactions and local records
+        run: npm run test:puzzle-browser
+      - name: Test all variant routes and rules in real browser
+        run: npm run test:variant-browser
+      - name: Verify analysis, settings and local competition workflows
+        run: npm run test:phase5-browser
+      - name: Verify 3D boards, Bughouse and Four-Player Chess
+        run: npm run test:phase6-browser
+      - name: Verify installation, offline cache, SEO, mobile navigation and CSP
+        run: npm run test:phase7-browser
+      - name: Check public source publication and binary integrity
+        env:
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          if [ "$REPOSITORY_PRIVATE" = "true" ]; then
+            echo 'Option A requires a public application source repository.'; exit 1
+          fi
+          if [ -z "$NEXT_PUBLIC_ENGINE_SOURCE_URL" ]; then
+            echo 'Set repository Actions variable ENGINE_SOURCE_URL to the verified complete matching engine source download (see SOURCE_PUBLICATION.md).'; exit 1
+          fi
+          if [ -z "$NEXT_PUBLIC_VARIANT_SOURCE_URL" ]; then
+            echo 'Set VARIANT_SOURCE_URL to the complete matching ffish source (see SOURCE_PUBLICATION.md).'; exit 1
+          fi
+          npm run release:check
+          curl --fail --silent --show-error --location --head --max-time 60 "$NEXT_PUBLIC_PROJECT_SOURCE_URL" > /dev/null
+          curl --fail --silent --show-error --location --head --max-time 60 "$NEXT_PUBLIC_ENGINE_SOURCE_URL" > /dev/null
+          curl --fail --silent --show-error --location --head --max-time 60 "$NEXT_PUBLIC_VARIANT_SOURCE_URL" > /dev/null
+      - name: Upload tested static export
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: out
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy static site
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum GameMode {
+  BOT
+  ONLINE
+}
+
+/// A finished game. Phase 1 stores games against bots; Phase 3 adds online
+/// games (players, ratings) to the same table.
+model Game {
+  id          String   @id @default(cuid())
+  mode        GameMode @default(BOT)
+  /// Anonymous browser id (httpOnly cookie) until accounts arrive in Phase 3.
+  guestId     String?  @map("guest_id")
+  /// Set once accounts exist (Phase 3).
+  userId      String?  @map("user_id")
+  variant     String   @default("standard")
+  botId       String?  @map("bot_id")
+  botLevel    Int?     @map("bot_level")
+  /// "w" or "b": the colour the human played.
+  playerColor String?  @map("player_color")
+  /// PGN style, e.g. "300+2"; null when there was no clock.
+  timeControl String?  @map("time_control")
+  /// "1-0", "0-1" or "1/2-1/2"
+  result      String
+  /// checkmate, resign, timeout, stalemate, threefold, fifty-move, ...
+  termination String
+  pgn         String
+  finalFen    String   @map("final_fen")
+  plyCount    Int      @map("ply_count")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([guestId, createdAt])
+  @@index([userId, createdAt])
+  @@map("games")
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2: puzzles
+// ---------------------------------------------------------------------------
+
+enum PuzzleMode {
+  RATED
+  THEME
+  DAILY
+  SPRINT
+  REPLAY
+}
+
+enum SprintMode {
+  THREE_MIN
+  FIVE_MIN
+  SURVIVAL
+}
+
+/// One puzzle. `fen` is the position before the opponent's move; `moves`
+/// starts with that opponent move, followed by the solution (UCI, spaces).
+model Puzzle {
+  id          String          @id
+  fen         String
+  moves       String
+  rating      Int
+  ratingDev   Int             @map("rating_dev")
+  popularity  Int
+  nbPlays     Int             @map("nb_plays")
+  themes      String[]
+  openingTags String[]        @map("opening_tags")
+  /// Random sort key, used to pick random puzzles in a rating range quickly.
+  rand        Float           @default(dbgenerated("random()"))
+  /// "lichess" for the imported database, "sample" for the bundled dev set.
+  source      String          @default("lichess")
+  attempts    PuzzleAttempt[]
+  daily       DailyPuzzle[]
+
+  @@index([rating, rand])
+  @@index([themes], type: Gin)
+  @@map("puzzles")
+}
+
+/// Puzzle rating (Glicko-2). Keyed by guest until accounts arrive in Phase 3.
+model PuzzleRating {
+  guestId    String   @id @map("guest_id")
+  rating     Float    @default(1500)
+  rd         Float    @default(350)
+  volatility Float    @default(0.06)
+  attempts   Int      @default(0)
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("puzzle_ratings")
+}
+
+model PuzzleAttempt {
+  id           String     @id @default(cuid())
+  guestId      String     @map("guest_id")
+  puzzleId     String     @map("puzzle_id")
+  puzzle       Puzzle     @relation(fields: [puzzleId], references: [id], onDelete: Cascade)
+  mode         PuzzleMode
+  /// Solved on the first try, without a hint or the solution.
+  solved       Boolean
+  /// Whether this attempt changed the player's puzzle rating.
+  rated        Boolean    @default(false)
+  ratingBefore Float?     @map("rating_before")
+  ratingAfter  Float?     @map("rating_after")
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  @@index([guestId, createdAt])
+  @@index([guestId, puzzleId])
+  @@map("puzzle_attempts")
+}
+
+model DailyPuzzle {
+  day      DateTime @id @db.Date
+  puzzleId String   @map("puzzle_id")
+  puzzle   Puzzle   @relation(fields: [puzzleId], references: [id])
+
+  @@map("daily_puzzles")
+}
+
+/// One Timed Puzzle Sprint run. The server issues the puzzle sequence and
+/// checks every answer and the clock, so scores can't be made up client-side.
+model SprintRun {
+  id         String     @id @default(cuid())
+  guestId    String     @map("guest_id")
+  mode       SprintMode
+  puzzleIds  String[]   @map("puzzle_ids")
+  startedAt  DateTime   @default(now()) @map("started_at")
+  /// Timed modes only; every mistake takes 10 seconds off.
+  durationMs Int?       @map("duration_ms")
+  nextIndex  Int        @default(0) @map("next_index")
+  score      Int        @default(0)
+  mistakes   Int        @default(0)
+  finishedAt DateTime?  @map("finished_at")
+  /// Shown on the leaderboard; runs without a name stay private.
+  playerName String?    @map("player_name")
+
+  @@index([mode, score])
+  @@index([guestId, startedAt])
+  @@map("sprint_runs")
+}

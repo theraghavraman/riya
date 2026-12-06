@@ -1,0 +1,23 @@
+{
+  "name": "Riya Chess",
+  "short_name": "Riya",
+  "description": "Play chess against bots, solve puzzles and explore local chess variants.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f1f7",
+  "theme_color": "#7650a8",
+  "lang": "en",
+  "categories": ["games", "education"],
+  "icons": [
+    { "src": "brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "brand/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Play a bot", "url": "play/bot/", "icons": [{ "src": "brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Solve puzzles", "url": "puzzles/", "icons": [{ "src": "brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Explore variants", "url": "variants/", "icons": [{ "src": "brand/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

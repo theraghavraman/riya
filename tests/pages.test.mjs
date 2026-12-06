@@ -1,0 +1,27 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:net";
+const read = p => readFileSync(p,"utf8");
+const walk = dir => readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(dir,e.name)):[join(dir,e.name)]);
+test("static export config has no request-time headers and trailing-slash routes",()=>{const config=read("next.config.ts"); assert.match(config,/output: "export"/);assert.match(config,/trailingSlash: true/);assert.match(config,/basePath,/);assert.doesNotMatch(config,/async headers/);});
+test("active application has no server-only database or dynamic routes",()=>{assert.equal(existsSync("src/app/api"),false);for(const f of walk("src").filter(p=>/\.tsx?$/.test(p))) assert.doesNotMatch(read(f),/from ["']next\/headers["']|from ["']@\/lib\/db["']|force-dynamic|await searchParams|fetch\(["']\/api\//,f);});
+test("package lock is synchronized and database install is deferred",()=>{const p=JSON.parse(read("package.json")),lock=JSON.parse(read("package-lock.json")).packages[""];assert.deepEqual(p.dependencies,lock.dependencies);assert.deepEqual(p.devDependencies,lock.devDependencies);assert.equal(p.version,lock.version);assert.doesNotMatch(p.scripts.postinstall,/prisma/);assert.ok(existsSync("backend-reference/prisma/schema.prisma"));});
+test("all raw public assets use the base-path helper",()=>{for(const f of walk("src").filter(p=>/\.tsx?$/.test(p))) assert.doesNotMatch(read(f),/(?:href=|href:\s*|fetch\(|URL\s*=\s*)["'`](?:\/engine\/|\/sounds\/|\/credits\/|\/puzzle-data\/)/,f);});
+test("Pages workflow verifies the build and checks licensing before deploy",()=>{const w=read(".github/workflows/pages.yml");assert.match(w,/steps\.pages\.outputs\.base_path/);assert.match(w,/npm run verify:phase7/);assert.match(w,/npm run test:phase7-browser/);assert.match(w,/npm run audit:production/);assert.match(w,/npm run test:phase6-browser/);assert.match(w,/npm run test:browser/);assert.match(w,/npm run puzzles:import/);assert.match(w,/npm run test:puzzle-browser/);assert.match(w,/npm run test:phase5-browser/);assert.ok(w.indexOf("npm run release:check")<w.indexOf("actions/upload-pages-artifact"));assert.match(w,/actions\/deploy-pages@v4/);});
+test("static preview handles prefixed routes, engine MIME and out-of-site requests",{timeout:10000},async t=>{
+ const dir=mkdtempSync(join(tmpdir(),"pages-test-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ mkdirSync(join(dir,"out/play/bot"),{recursive:true});mkdirSync(join(dir,"out/engine"),{recursive:true});
+ writeFileSync(join(dir,"out/index.html"),"home");writeFileSync(join(dir,"out/play/bot/index.html"),"bot");writeFileSync(join(dir,"out/engine/test.wasm"),Buffer.from([0,97,115,109,1,0,0,0]));
+ const socket=createServer();socket.listen(0,"127.0.0.1");await once(socket,"listening");const port=socket.address().port;await new Promise(r=>socket.close(r));
+ const child=spawn(process.execPath,[resolve("scripts/serve-static.mjs")],{cwd:dir,env:{...process.env,PORT:String(port),NEXT_PUBLIC_BASE_PATH:"/test-repo"},stdio:["ignore","pipe","inherit"]});t.after(()=>child.kill());
+ await Promise.race([once(child.stdout,"data"),once(child,"exit").then(()=>{throw Error("preview exited")})]);
+ const origin=`http://127.0.0.1:${port}`;
+ assert.equal(await (await fetch(origin+"/test-repo/")).text(),"home");assert.equal(await (await fetch(origin+"/test-repo/play/bot/?bot=zenith")).text(),"bot");
+ const wasm=await fetch(origin+"/test-repo/engine/test.wasm");assert.equal(wasm.headers.get("content-type"),"application/wasm");assert.equal((await wasm.arrayBuffer()).byteLength,8);
+ assert.equal((await fetch(origin+"/play/bot/")).status,404);assert.equal((await fetch(origin+"/test-repo/engine/missing.wasm")).status,404);
+});

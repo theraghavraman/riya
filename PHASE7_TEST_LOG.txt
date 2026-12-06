@@ -1,0 +1,782 @@
+Riya 0.7.0 - Phase 7 verification evidence
+New launch tests (9) + previous independent regression tests (100) = 109 passed.
+No full production build, browser pass, actual audit, or deployment claimed.
+
+== New launch tests (9) ==
+
+> riya-chess@0.7.0 test:phase7-unit
+> node --test tests/phase7-unit.test.mjs
+
+TAP version 13
+# Launch export prepared: {"release":"2da0ebf23b31a0906e62","basePath":"/repo","siteRoot":"https://example.github.io/repo/","publicSite":true,"routeCount":4,"indexableRoutes":3,"precacheFiles":8,"precacheBytes":30660,"staticJavaScriptBytes":22,"staticJavaScriptGzipBytes":42,"limits":{"precacheBytes":15000000,"staticJavaScriptBytes":8000000}}
+# Launch export prepared: {"release":"2da0ebf23b31a0906e62","basePath":"/repo","siteRoot":"https://example.github.io/repo/","publicSite":true,"routeCount":4,"indexableRoutes":3,"precacheFiles":8,"precacheBytes":30660,"staticJavaScriptBytes":22,"staticJavaScriptGzipBytes":42,"limits":{"precacheBytes":15000000,"staticJavaScriptBytes":8000000}}
+# Launch export prepared: {"release":"8a0eb5a93d9d121d8848","basePath":"/repo","siteRoot":"https://example.github.io/repo/","publicSite":true,"routeCount":4,"indexableRoutes":3,"precacheFiles":8,"precacheBytes":30645,"staticJavaScriptBytes":7,"staticJavaScriptGzipBytes":27,"limits":{"precacheBytes":15000000,"staticJavaScriptBytes":8000000}}
+# Launch export prepared: {"release":"466425cc69463dfba49f","basePath":"","siteRoot":"http://localhost:3000/","publicSite":false,"routeCount":4,"indexableRoutes":0,"precacheFiles":8,"precacheBytes":30648,"staticJavaScriptBytes":22,"staticJavaScriptGzipBytes":42,"limits":{"precacheBytes":15000000,"staticJavaScriptBytes":8000000}}
+# Launch export prepared: {"release":"635bdc13e857b9502716","basePath":"/repo","siteRoot":"https://example.github.io/repo/","publicSite":true,"routeCount":4,"indexableRoutes":3,"precacheFiles":8,"precacheBytes":30660,"staticJavaScriptBytes":22,"staticJavaScriptGzipBytes":42,"limits":{"precacheBytes":15000000,"staticJavaScriptBytes":8000000}}
+# Subtest: canonical base is applied exactly once
+ok 1 - canonical base is applied exactly once
+  ---
+  duration_ms: 1.070632
+  type: 'test'
+  ...
+# Subtest: invalid deployment URLs fail closed
+ok 2 - invalid deployment URLs fail closed
+  ---
+  duration_ms: 0.361263
+  type: 'test'
+  ...
+# Subtest: CSP hashes exact inline scripts and excludes unsafe-inline scripts
+ok 3 - CSP hashes exact inline scripts and excludes unsafe-inline scripts
+  ---
+  duration_ms: 2.771574
+  type: 'test'
+  ...
+# Subtest: release preparation is reproducible and excludes personal routes and heavy data from shell
+ok 4 - release preparation is reproducible and excludes personal routes and heavy data from shell
+  ---
+  duration_ms: 19.074956
+  type: 'test'
+  ...
+# Subtest: local preview cannot be accidentally indexed
+ok 5 - local preview cannot be accidentally indexed
+  ---
+  duration_ms: 8.348139
+  type: 'test'
+  ...
+# Subtest: wrong canonical or oversized shell blocks release
+ok 6 - wrong canonical or oversized shell blocks release
+  ---
+  duration_ms: 27.763939
+  type: 'test'
+  ...
+# Subtest: brand icon files have correct dimensions, manifest is repository-relative
+ok 7 - brand icon files have correct dimensions, manifest is repository-relative
+  ---
+  duration_ms: 0.47512
+  type: 'test'
+  ...
+# Subtest: worker allows scoped known GET assets, limits puzzle storage and waits to update
+ok 8 - worker allows scoped known GET assets, limits puzzle storage and waits to update
+  ---
+  duration_ms: 0.335786
+  type: 'test'
+  ...
+# Subtest: worker runtime handles offline and scoped updates without touching another app
+ok 9 - worker runtime handles offline and scoped updates without touching another app
+  ---
+  duration_ms: 47.880669
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 204.789058
+
+== Existing independent JavaScript tests (38) ==
+TAP version 13
+# Subtest: pinned engine packaging preserves bytes and records checksums
+ok 1 - pinned engine packaging preserves bytes and records checksums
+  ---
+  duration_ms: 11.377129
+  type: 'test'
+  ...
+# Subtest: packaging rejects wrong package version
+ok 2 - packaging rejects wrong package version
+  ---
+  duration_ms: 2.877422
+  type: 'test'
+  ...
+# Subtest: packaging rejects missing WASM
+ok 3 - packaging rejects missing WASM
+  ---
+  duration_ms: 9.622945
+  type: 'test'
+  ...
+# Subtest: packaging rejects invalid WASM
+ok 4 - packaging rejects invalid WASM
+  ---
+  duration_ms: 1.989061
+  type: 'test'
+  ...
+# Subtest: packaging rejects invalid licence
+ok 5 - packaging rejects invalid licence
+  ---
+  duration_ms: 4.835281
+  type: 'test'
+  ...
+# Subtest: static export config has no request-time headers and trailing-slash routes
+ok 6 - static export config has no request-time headers and trailing-slash routes
+  ---
+  duration_ms: 3.161491
+  type: 'test'
+  ...
+# Subtest: active application has no server-only database or dynamic routes
+ok 7 - active application has no server-only database or dynamic routes
+  ---
+  duration_ms: 8.753794
+  type: 'test'
+  ...
+# Subtest: package lock is synchronized and database install is deferred
+ok 8 - package lock is synchronized and database install is deferred
+  ---
+  duration_ms: 1.832423
+  type: 'test'
+  ...
+# Subtest: all raw public assets use the base-path helper
+ok 9 - all raw public assets use the base-path helper
+  ---
+  duration_ms: 3.189265
+  type: 'test'
+  ...
+# Subtest: Pages workflow verifies the build and checks licensing before deploy
+ok 10 - Pages workflow verifies the build and checks licensing before deploy
+  ---
+  duration_ms: 0.586065
+  type: 'test'
+  ...
+# Subtest: static preview handles prefixed routes, engine MIME and out-of-site requests
+ok 11 - static preview handles prefixed routes, engine MIME and out-of-site requests
+  ---
+  duration_ms: 200.824918
+  type: 'test'
+  ...
+# Subtest: CSV supports quoted commas and escaped quotes
+ok 12 - CSV supports quoted commas and escaped quotes
+  ---
+  duration_ms: 2.200729
+  type: 'test'
+  ...
+# Subtest: all strict filters and inclusive endpoints
+ok 13 - all strict filters and inclusive endpoints
+  ---
+  duration_ms: 1.557546
+  type: 'test'
+  ...
+# Subtest: repeated moves stay ordered
+ok 14 - repeated moves stay ordered
+  ---
+  duration_ms: 0.657341
+  type: 'test'
+  ...
+# Subtest: water filling redistributes sparse bands
+ok 15 - water filling redistributes sparse bands
+  ---
+  duration_ms: 1.805679
+  type: 'test'
+  ...
+# Subtest: two-pass selection balances bands and motifs; popularity ranks first
+ok 16 - two-pass selection balances bands and motifs; popularity ranks first
+  ---
+  duration_ms: 15.007264
+  type: 'test'
+  ...
+# Subtest: underfilled or invalid catalog fails closed
+ok 17 - underfilled or invalid catalog fails closed
+  ---
+  duration_ms: 1.255535
+  type: 'test'
+  ...
+# Subtest: invalid high-ranked candidate is replaced by a legal candidate
+ok 18 - invalid high-ranked candidate is replaced by a legal candidate
+  ---
+  duration_ms: 0.696905
+  type: 'test'
+  ...
+# Subtest: shards are deterministic, unique, and manifest counts and hashes checked
+ok 19 - shards are deterministic, unique, and manifest counts and hashes checked
+  ---
+  duration_ms: 6.744263
+  type: 'test'
+  ...
+# Subtest: bundled sample is never mistaken for production import
+ok 20 - bundled sample is never mistaken for production import
+  ---
+  duration_ms: 7.289098
+  type: 'test'
+  ...
+# Subtest: 100,000-record selection and shard validation from 110,000 synthetic rows
+ok 21 - 100,000-record selection and shard validation from 110,000 synthetic rows
+  ---
+  duration_ms: 3096.837779
+  type: 'test'
+  ...
+# (node:1354) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/phase7_work/chess-platform/public/variant-engine/positions.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/phase7_work/chess-platform/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: all 960 back ranks unique, bishops alternate, king between rooks and rights match
+ok 22 - all 960 back ranks unique, bishops alternate, king between rooks and rights match
+  ---
+  duration_ms: 40.640398
+  type: 'test'
+  ...
+# Subtest: parse variant FEN including pockets, promoted markers, duck and check counters
+ok 23 - parse variant FEN including pockets, promoted markers, duck and check counters
+  ---
+  duration_ms: 0.315765
+  type: 'test'
+  ...
+# Subtest: coordinate promotions, crazyhouse drops and king promotion
+ok 24 - coordinate promotions, crazyhouse drops and king promotion
+  ---
+  duration_ms: 1.424008
+  type: 'test'
+  ...
+# Subtest: Duck requires placement before changing turns and cannot stay or land on a piece
+ok 25 - Duck requires placement before changing turns and cannot stay or land on a piece
+  ---
+  duration_ms: 1.847036
+  type: 'test'
+  ...
+# Subtest: Duck blocks sliders and pawn paths but not knight jumps
+ok 26 - Duck blocks sliders and pawn paths but not knight jumps
+  ---
+  duration_ms: 0.612588
+  type: 'test'
+  ...
+# Subtest: Duck undo restores both stages, en passant and neutral piece
+ok 27 - Duck undo restores both stages, en passant and neutral piece
+  ---
+  duration_ms: 0.691466
+  type: 'test'
+  ...
+# Subtest: king capture immediately wins without duck phase
+ok 28 - king capture immediately wins without duck phase
+  ---
+  duration_ms: 0.283752
+  type: 'test'
+  ...
+# Subtest: Fog visibility excludes opponent hidden pieces and reveals legal destinations
+ok 29 - Fog visibility excludes opponent hidden pieces and reveals legal destinations
+  ---
+  duration_ms: 1.05296
+  type: 'test'
+  ...
+# Subtest: Fog allows king moves into attack; capture king ends game
+ok 30 - Fog allows king moves into attack; capture king ends game
+  ---
+  duration_ms: 1.573078
+  type: 'test'
+  ...
+# Subtest: Fog en passant and undo
+ok 31 - Fog en passant and undo
+  ---
+  duration_ms: 2.117313
+  type: 'test'
+  ...
+# Subtest: Fog castling uses rights and moves rook; duck can block
+ok 32 - Fog castling uses rights and moves rook; duck can block
+  ---
+  duration_ms: 0.502215
+  type: 'test'
+  ...
+# Subtest: Fog promotions and repetition
+ok 33 - Fog promotions and repetition
+  ---
+  duration_ms: 2.732933
+  type: 'test'
+  ...
+# Subtest: evaluation adjusts for reverse objective, center king and racing rank
+ok 34 - evaluation adjusts for reverse objective, center king and racing rank
+  ---
+  duration_ms: 0.452114
+  type: 'test'
+  ...
+# Subtest: bounded search returns a legal winning move and restores the board
+ok 35 - bounded search returns a legal winning move and restores the board
+  ---
+  duration_ms: 0.629969
+  type: 'test'
+  ...
+# Subtest: random local search selects only legal move
+ok 36 - random local search selects only legal move
+  ---
+  duration_ms: 0.137541
+  type: 'test'
+  ...
+# (node:1375) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/phase7_work/chess-platform/public/variant-engine/variant-worker.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/phase7_work/chess-platform/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Duck worker protocol: two-stage turn, illegal move rejection and undo
+ok 37 - Duck worker protocol: two-stage turn, illegal move rejection and undo
+  ---
+  duration_ms: 62.008214
+  type: 'test'
+  ...
+# (node:1375) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///mnt/data/phase7_work/chess-platform/public/variant-engine/variant-worker.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /mnt/data/phase7_work/chess-platform/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Fog worker protocol: hidden position, bot reply and full-turn undo
+ok 38 - Fog worker protocol: hidden position, bot reply and full-turn undo
+  ---
+  duration_ms: 51.025539
+  type: 'test'
+  ...
+1..38
+# tests 38
+# suites 0
+# pass 38
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3353.351846
+
+== Existing clock/UCI/storage (21) ==
+TAP version 13
+# Subtest: clock charges the moving side and adds increment on the first move
+ok 1 - clock charges the moving side and adds increment on the first move
+  ---
+  duration_ms: 2.360682
+  type: 'test'
+  ...
+# Subtest: takeback restoration removes increments from undone moves
+ok 2 - takeback restoration removes increments from undone moves
+  ---
+  duration_ms: 0.337822
+  type: 'test'
+  ...
+# Subtest: zero clock flags immediately and paused clock stays fixed
+ok 3 - zero clock flags immediately and paused clock stays fixed
+  ---
+  duration_ms: 0.42556
+  type: 'test'
+  ...
+# Subtest: clock display and PGN tags
+ok 4 - clock display and PGN tags
+  ---
+  duration_ms: 0.357517
+  type: 'test'
+  ...
+# Subtest: UCI handshake is shared; options and principal variation are parsed
+ok 5 - UCI handshake is shared; options and principal variation are parsed
+  ---
+  duration_ms: 6.168702
+  type: 'test'
+  ...
+# Subtest: queued and active searches cancel without returning a playable move
+ok 6 - queued and active searches cancel without returning a playable move
+  ---
+  duration_ms: 8.510853
+  type: 'test'
+  ...
+# Subtest: search deadline resets an unresponsive worker
+ok 7 - search deadline resets an unresponsive worker
+  ---
+  duration_ms: 52.349493
+  type: 'test'
+  ...
+# Subtest: readiness deadline prevents an indefinitely blocked queue
+ok 8 - readiness deadline prevents an indefinitely blocked queue
+  ---
+  duration_ms: 35.870728
+  type: 'test'
+  ...
+# Subtest: worker crash rejects pending search and permits reinitialization
+ok 9 - worker crash rejects pending search and permits reinitialization
+  ---
+  duration_ms: 0.620921
+  type: 'test'
+  ...
+# Subtest: shutdown rejects an active search
+ok 10 - shutdown rejects an active search
+  ---
+  duration_ms: 0.840205
+  type: 'test'
+  ...
+# Subtest: UCI parser handles mate, whitespace and bound-only lines
+ok 11 - UCI parser handles mate, whitespace and bound-only lines
+  ---
+  duration_ms: 0.585364
+  type: 'test'
+  ...
+# Subtest: all ten bot configurations produce legal choices with the mocked engine
+ok 12 - all ten bot configurations produce legal choices with the mocked engine
+  ---
+  duration_ms: 1.948134
+  type: 'test'
+  ...
+# Subtest: engine think-time budget stays below the remaining clock when possible
+ok 13 - engine think-time budget stays below the remaining clock when possible
+  ---
+  duration_ms: 0.391099
+  type: 'test'
+  ...
+# Subtest: an illegal engine response is never disguised as a random or valid move
+ok 14 - an illegal engine response is never disguised as a random or valid move
+  ---
+  duration_ms: 1.752613
+  type: 'test'
+  ...
+# Subtest: history is empty on a fresh browser
+ok 15 - history is empty on a fresh browser
+  ---
+  duration_ms: 1.663969
+  type: 'test'
+  ...
+# Subtest: finished records persist and sort newest first
+ok 16 - finished records persist and sort newest first
+  ---
+  duration_ms: 9.651675
+  type: 'test'
+  ...
+# Subtest: retrying an identical id does not duplicate or overwrite
+ok 17 - retrying an identical id does not duplicate or overwrite
+  ---
+  duration_ms: 0.505731
+  type: 'test'
+  ...
+# Subtest: malformed existing history is preserved
+ok 18 - malformed existing history is preserved
+  ---
+  duration_ms: 0.819561
+  type: 'test'
+  ...
+# Subtest: unexpected record shape is rejected
+ok 19 - unexpected record shape is rejected
+  ---
+  duration_ms: 0.296739
+  type: 'test'
+  ...
+# Subtest: quota failures are surfaced without false success
+ok 20 - quota failures are surfaced without false success
+  ---
+  duration_ms: 0.244847
+  type: 'test'
+  ...
+# Subtest: storage keys and asset URLs include the configured repo prefix
+ok 21 - storage keys and asset URLs include the configured repo prefix
+  ---
+  duration_ms: 1.600091
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 196.424912
+
+== TS syntactic transpilation and existing independent tests (41) ==
+TypeScript syntactic transpilation: 111 files, 0 errors. Not a semantic typecheck.
+TAP version 13
+# Subtest: UCI side-to-move evaluation is converted to White perspective
+ok 1 - UCI side-to-move evaluation is converted to White perspective
+  ---
+  duration_ms: 5.583367
+  type: 'test'
+  ...
+# Subtest: move quality measures advantage loss for the actual mover
+ok 2 - move quality measures advantage loss for the actual mover
+  ---
+  duration_ms: 0.620258
+  type: 'test'
+  ...
+# Subtest: mate and centipawn scores are bounded; no fake accuracy for no moves
+ok 3 - mate and centipawn scores are bounded; no fake accuracy for no moves
+  ---
+  duration_ms: 0.789183
+  type: 'test'
+  ...
+# Subtest: same catalogue and room select the same 24 unique puzzles in the same order
+ok 4 - same catalogue and room select the same 24 unique puzzles in the same order
+  ---
+  duration_ms: 1.111948
+  type: 'test'
+  ...
+# Subtest: small sample catalog can serve all positions without duplicate IDs
+ok 5 - small sample catalog can serve all positions without duplicate IDs
+  ---
+  duration_ms: 0.430727
+  type: 'test'
+  ...
+# Subtest: duel scores are frozen after deadline or last position
+ok 6 - duel scores are frozen after deadline or last position
+  ---
+  duration_ms: 0.667053
+  type: 'test'
+  ...
+# Subtest: duel tie-break uses mistakes then finish time
+ok 7 - duel tie-break uses mistakes then finish time
+  ---
+  duration_ms: 0.426127
+  type: 'test'
+  ...
+# Subtest: Swiss rounds contain each entrant exactly once and rotate byes
+ok 8 - Swiss rounds contain each entrant exactly once and rotate byes
+  ---
+  duration_ms: 23.136778
+  type: 'test'
+  ...
+# Subtest: Swiss prefers no rematches and validates results
+ok 9 - Swiss prefers no rematches and validates results
+  ---
+  duration_ms: 1.653431
+  type: 'test'
+  ...
+# Subtest: Arena never pairs busy players or starts after deadline
+ok 10 - Arena never pairs busy players or starts after deadline
+  ---
+  duration_ms: 1.741784
+  type: 'test'
+  ...
+# Subtest: rejects invalid event participants and limits
+ok 11 - rejects invalid event participants and limits
+  ---
+  duration_ms: 0.734233
+  type: 'test'
+  ...
+# Subtest: preferences and local notification lifecycle persist without touching saved games
+ok 12 - preferences and local notification lifecycle persist without touching saved games
+  ---
+  duration_ms: 3.500554
+  type: 'test'
+  ...
+# Subtest: stored tournament validation rejects broken foreign keys and malformed records
+ok 13 - stored tournament validation rejects broken foreign keys and malformed records
+  ---
+  duration_ms: 0.543809
+  type: 'test'
+  ...
+# Subtest: geometry is genuinely height-projected at two angles
+ok 14 - geometry is genuinely height-projected at two angles
+  ---
+  duration_ms: 1.460398
+  type: 'test'
+  ...
+# Subtest: all original 3D pieces and materials render finite, sorted shaded faces
+ok 15 - all original 3D pieces and materials render finite, sorted shaded faces
+  ---
+  duration_ms: 110.92249
+  type: 'test'
+  ...
+# Subtest: FEN pieces and flipped coordinates retain chess identities
+ok 16 - FEN pieces and flipped coordinates retain chess identities
+  ---
+  duration_ms: 1.660062
+  type: 'test'
+  ...
+# Subtest: four-player board has 160 playable cells and four independent 16-piece armies
+ok 17 - four-player board has 160 playable cells and four independent 16-piece armies
+  ---
+  duration_ms: 1.393477
+  type: 'test'
+  ...
+# Subtest: each of four armies advances in its own direction; turn order cycles
+ok 18 - each of four armies advances in its own direction; turn order cycles
+  ---
+  duration_ms: 12.521113
+  type: 'test'
+  ...
+# Subtest: allied pieces cannot be captured in teams but can in free-for-all
+ok 19 - allied pieces cannot be captured in teams but can in free-for-all
+  ---
+  duration_ms: 2.04804
+  type: 'test'
+  ...
+# Subtest: royal kings are not capturable and a pinned piece may not expose its king
+ok 20 - royal kings are not capturable and a pinned piece may not expose its king
+  ---
+  duration_ms: 1.189183
+  type: 'test'
+  ...
+# Subtest: pawn attack geometry differs by seat and never includes quiet advances
+ok 21 - pawn attack geometry differs by seat and never includes quiet advances
+  ---
+  duration_ms: 0.242376
+  type: 'test'
+  ...
+# Subtest: pawn promotion provides four valid choices at the 11th rank
+ok 22 - pawn promotion provides four valid choices at the 11th rank
+  ---
+  duration_ms: 0.919754
+  type: 'test'
+  ...
+# Subtest: rays cannot traverse missing corners, knights may jump over armies
+ok 23 - rays cannot traverse missing corners, knights may jump over armies
+  ---
+  duration_ms: 0.807989
+  type: 'test'
+  ...
+# Subtest: checkmate ends teams, eliminates an army in free-for-all
+ok 24 - checkmate ends teams, eliminates an army in free-for-all
+  ---
+  duration_ms: 1.133745
+  type: 'test'
+  ...
+# Subtest: stalemate draws in teams; FFA removes an army on stalemate
+ok 25 - stalemate draws in teams; FFA removes an army on stalemate
+  ---
+  duration_ms: 0.709529
+  type: 'test'
+  ...
+# Subtest: FFA resignations remove armies, skip turns and eventually decide a winner
+ok 26 - FFA resignations remove armies, skip turns and eventually decide a winner
+  ---
+  duration_ms: 2.69233
+  type: 'test'
+  ...
+# Subtest: timed four-player game charges the current seat only and adds increment
+ok 27 - timed four-player game charges the current seat only and adds increment
+  ---
+  duration_ms: 1.813109
+  type: 'test'
+  ...
+# Subtest: three-dimensional preferences survive reload and legacy settings migrate
+ok 28 - three-dimensional preferences survive reload and legacy settings migrate
+  ---
+  duration_ms: 0.382963
+  type: 'test'
+  ...
+# Subtest: throttled FFA clocks advance through actual expiration deadlines
+ok 29 - throttled FFA clocks advance through actual expiration deadlines
+  ---
+  duration_ms: 2.280767
+  type: 'test'
+  ...
+# Subtest: published Glicko-2 example
+ok 30 - published Glicko-2 example
+  ---
+  duration_ms: 2.663757
+  type: 'test'
+  ...
+# Subtest: rated solve updates rating once and totals
+ok 31 - rated solve updates rating once and totals
+  ---
+  duration_ms: 1.354623
+  type: 'test'
+  ...
+# Subtest: rated miss lowers rating; unrated modes never update it
+ok 32 - rated miss lowers rating; unrated modes never update it
+  ---
+  duration_ms: 3.765307
+  type: 'test'
+  ...
+# Subtest: daily result can only be recorded once per UTC day
+ok 33 - daily result can only be recorded once per UTC day
+  ---
+  duration_ms: 0.452584
+  type: 'test'
+  ...
+# Subtest: history is bounded but totals survive truncation
+ok 34 - history is bounded but totals survive truncation
+  ---
+  duration_ms: 23.577961
+  type: 'test'
+  ...
+# Subtest: sprint personal leaderboard sorts by score, then time; independent mode caps
+ok 35 - sprint personal leaderboard sorts by score, then time; independent mode caps
+  ---
+  duration_ms: 1.937644
+  type: 'test'
+  ...
+# Subtest: wall-clock timeout rejects late answers and is not affected by backwards time
+ok 36 - wall-clock timeout rejects late answers and is not affected by backwards time
+  ---
+  duration_ms: 0.475142
+  type: 'test'
+  ...
+# Subtest: five-minute run and survival lives
+ok 37 - five-minute run and survival lives
+  ---
+  duration_ms: 0.771203
+  type: 'test'
+  ...
+# Subtest: daily index is deterministic and UTC
+ok 38 - daily index is deterministic and UTC
+  ---
+  duration_ms: 1.164176
+  type: 'test'
+  ...
+# Subtest: weighted choices honor counts and empty pools
+ok 39 - weighted choices honor counts and empty pools
+  ---
+  duration_ms: 1.544695
+  type: 'test'
+  ...
+# Subtest: progress persists through storage and errors are visible
+ok 40 - progress persists through storage and errors are visible
+  ---
+  duration_ms: 1.750446
+  type: 'test'
+  ...
+# Subtest: catalog fetch honors theme and excludes seen IDs, daily offsets and near bands
+ok 41 - catalog fetch honors theme and excludes seen IDs, daily offsets and near bands
+  ---
+  duration_ms: 36.504544
+  type: 'test'
+  ...
+1..41
+# tests 41
+# suites 0
+# pass 41
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 272.549715
+
+== Dependency installation attempted; registry DNS EAI_AGAIN ==
+17 http fetch GET https://registry.npmjs.org/@tailwindcss/oxide-wasm32-wasi/-/oxide-wasm32-wasi-4.3.5.tgz attempt 1 failed with EAI_AGAIN
+304 http fetch GET https://registry.npmjs.org/ffish-es6/-/ffish-es6-0.7.10.tgz attempt 1 failed with EAI_AGAIN
+305 http fetch GET https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz attempt 1 failed with EAI_AGAIN
+306 http fetch GET https://registry.npmjs.org/tsx/-/tsx-4.23.15.tgz attempt 1 failed with EAI_AGAIN
+307 http fetch GET https://registry.npmjs.org/tapable/-/tapable-2.3.6.tgz attempt 1 failed with EAI_AGAIN
+308 http fetch GET https://registry.npmjs.org/undici-types/-/undici-types-6.21.0.tgz attempt 1 failed with EAI_AGAIN
+npm error Exit handler never called!
+npm error This is an error with npm itself. Please report this error at:
+npm error   <https://github.com/npm/cli/issues>
+npm error A complete log of this run can be found in: /home/oai/.npm/_logs/2026-12-05T20_34_42_307Z-debug-0.log
+
+== Chromium fixture attempt blocked; no browser acceptance ==
+Launch export prepared: {"release":"87a9c1fbbbb3de646ef8","basePath":"","siteRoot":"http://127.0.0.1:34117/","publicSite":false,"routeCount":3,"indexableRoutes":0,"precacheFiles":8,"precacheBytes":30673,"staticJavaScriptBytes":27,"staticJavaScriptGzipBytes":47,"limits":{"precacheBytes":15000000,"staticJavaScriptBytes":8000000}}
+Traceback (most recent call last):
+  File "/mnt/data/phase7_work/chess-platform/tests/phase7-fixture-browser.py", line 65, in <module>
+    run('');run('/chess-platform')
+    ~~~^^^^
+  File "/mnt/data/phase7_work/chess-platform/tests/phase7-fixture-browser.py", line 36, in run
+    context=browser.new_context(); page=context.new_page();page.goto(site)
+                                                           ~~~~~~~~~^^^^^^
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py", line 9050, in goto
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.goto(
+        ^^^^^^^^^^^^^^^^^^^^
+            url=url, timeout=timeout, waitUntil=wait_until, referer=referer
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        )
+        ^
+    )
+    ^
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+        "goto", self._navigation_timeout, locals_to_params(locals())
+    )
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34117/
+Call log:
+  - navigating to "http://127.0.0.1:34117/", waiting until "load"
+

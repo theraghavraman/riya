@@ -1,0 +1,107 @@
+[
+  {
+    "name": "@fontsource-variable/archivo",
+    "version": "5.3.0",
+    "license": "OFL-1.1",
+    "url": "https://github.com/fontsource/font-files",
+    "kind": "runtime"
+  },
+  {
+    "name": "@tailwindcss/postcss",
+    "version": "4.3.5",
+    "license": "MIT",
+    "url": "https://github.com/tailwindlabs/tailwindcss",
+    "kind": "build"
+  },
+  {
+    "name": "@types/node",
+    "version": "22.20.7",
+    "license": "MIT",
+    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped",
+    "kind": "build"
+  },
+  {
+    "name": "@types/react",
+    "version": "19.3.3",
+    "license": "MIT",
+    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped",
+    "kind": "build"
+  },
+  {
+    "name": "@types/react-dom",
+    "version": "19.3.0",
+    "license": "MIT",
+    "url": "https://github.com/DefinitelyTyped/DefinitelyTyped",
+    "kind": "build"
+  },
+  {
+    "name": "chess.js",
+    "version": "1.4.0",
+    "license": "BSD-2-Clause",
+    "url": "https://github.com/jhlywa/chess.js",
+    "kind": "runtime"
+  },
+  {
+    "name": "ffish-es6",
+    "version": "0.7.10",
+    "license": "GPL-3.0",
+    "url": "https://github.com/ianfab/Fairy-Stockfish",
+    "kind": "runtime"
+  },
+  {
+    "name": "next",
+    "version": "16.4.6",
+    "license": "MIT",
+    "url": "https://github.com/vercel/next.js",
+    "kind": "runtime"
+  },
+  {
+    "name": "react",
+    "version": "19.3.1",
+    "license": "MIT",
+    "url": "https://github.com/react/react",
+    "kind": "runtime"
+  },
+  {
+    "name": "react-chessboard",
+    "version": "5.12.1",
+    "license": "MIT",
+    "url": "https://github.com/Clariity/react-chessboard",
+    "kind": "runtime"
+  },
+  {
+    "name": "react-dom",
+    "version": "19.3.1",
+    "license": "MIT",
+    "url": "https://github.com/react/react",
+    "kind": "runtime"
+  },
+  {
+    "name": "stockfish",
+    "version": "19.0.1",
+    "license": "GPL-3.0",
+    "url": "https://github.com/nmrugg/stockfish.js",
+    "kind": "runtime"
+  },
+  {
+    "name": "tailwindcss",
+    "version": "4.3.5",
+    "license": "MIT",
+    "url": "https://github.com/tailwindlabs/tailwindcss",
+    "kind": "build"
+  },
+  {
+    "name": "tsx",
+    "version": "4.23.15",
+    "license": "MIT",
+    "url": "https://github.com/privatenumber/tsx",
+    "kind": "build"
+  },
+  {
+    "name": "typescript",
+    "version": "5.9.3",
+    "license": "Apache-2.0",
+    "url": "https://github.com/microsoft/TypeScript",
+    "kind": "build"
+  }
+]

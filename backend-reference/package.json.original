@@ -1,0 +1,53 @@
+{
+  "name": "chess-platform",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/engine.test.ts tests/clock.test.ts tests/savedGame.test.ts && tsx tests/controller.test.ts",
+    "test:bots": "tsx tests/bots.test.ts",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "sounds": "node scripts/generate-sounds.mjs",
+    "credits": "node scripts/generate-credits.mjs",
+    "postinstall": "node scripts/copy-engine.mjs && node scripts/generate-credits.mjs && prisma generate",
+    "test:unit": "tsx --test tests/engine.test.ts tests/clock.test.ts",
+    "test:packaging": "node --test tests/packaging.test.mjs",
+    "test:engine": "tsx --test tests/real-engine.test.ts",
+    "test:http": "node --test tests/http.test.mjs",
+    "verify:phase1": "npm run typecheck && npm test && npm run test:packaging && npm run test:engine && npm run build",
+    "release:check": "node scripts/check-release.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "5.3.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "chess.js": "1.4.0",
+    "next": "16.4.6",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-chessboard": "5.12.1",
+    "react-dom": "19.3.1",
+    "stockfish": "19.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.7",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "prisma": "7.10.1",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=22.15"
+  }
+}

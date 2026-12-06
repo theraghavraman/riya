@@ -1,0 +1,70 @@
+import { pageMetadata } from "@/config/seo";
+export const metadata = pageMetadata("/", "Riya Chess — Play, Practice & Explore", "Play chess against bots, sharpen your tactics with puzzles and explore original 3D boards and local chess variants.");
+import { Chess } from "chess.js";
+import Link from "next/link";
+import { Board } from "@/components/board/Board";
+import { BotAvatar } from "@/components/bots/BotAvatar";
+import { BOTS } from "@/lib/bots";
+
+// Final position of Paul Morphy's "Opera Game" (Paris, 1858), a public-domain classic.
+const OPERA_GAME =
+  "e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#";
+
+function operaFinal() {
+  const chess = new Chess();
+  for (const san of OPERA_GAME.split(" ")) chess.move(san);
+  const last = chess.history({ verbose: true }).at(-1)!;
+  return { fen: chess.fen(), lastMove: { from: last.from, to: last.to } };
+}
+
+export default function HomePage() {
+  const opera = operaFinal();
+  return (
+    <>
+      <section className="grid items-center gap-10 pt-10 pb-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:pt-16">
+        <div>
+          <p className="riya-eyebrow mb-4">Your next move starts here</p>
+          <h1 className="type-display text-[clamp(2.6rem,6.5vw,4.5rem)]">A new way to play chess.</h1>
+          <p className="mt-5 max-w-[34rem] text-lg leading-relaxed text-muted">
+            Meet your next opponent, sharpen your tactics, or discover a new set of rules. Play at your own pace, right in your browser.
+          </p>
+          <Link prefetch={false}
+            href="/play/bot"
+            className="type-wide mt-8 inline-flex min-h-12 items-center rounded-lg bg-brass px-6 text-lg text-on-brass shadow-[inset_0_-3px_0_rgba(0,0,0,0.18)] hover:bg-brass-hover"
+          >
+            Play a bot
+          </Link>
+          <Link prefetch={false} href="/puzzles" className="ml-3 mt-4 inline-flex min-h-12 items-center rounded-lg border border-line bg-surface px-5 font-semibold hover:bg-surface-2">Solve puzzles</Link>
+          <Link prefetch={false} href="/variants" className="mt-4 ml-3 inline-flex min-h-12 items-center rounded-lg border border-line bg-surface px-5 font-semibold hover:bg-surface-2">Explore variants</Link>
+          <div className="mt-7 flex flex-wrap gap-3 text-sm text-muted"><span>10 bot levels</span><span>·</span><span>Daily puzzles</span><span>·</span><span>3D boards</span><span>·</span><span>Local play</span></div>
+        </div>
+        <figure>
+          <Board id="home-board" fen={opera.fen} orientation="white" lastMove={opera.lastMove} checkSquare="e8" />
+          <figcaption className="mt-3 text-sm text-muted">Morphy&rsquo;s Opera Game, Paris 1858. White&rsquo;s 17th move, Rook to d8, is checkmate.</figcaption>
+        </figure>
+      </section>
+
+      <section className="mb-10 grid gap-3 sm:grid-cols-3" aria-label="More from Riya">{[{href:'/analysis/',tag:'Study studio',title:'Understand every move',desc:'Match Analysis, engine lines and your opening explorer.'},{href:'/puzzles/duel/',tag:'Local race',title:'Puzzle Duel',desc:'Race in two tabs on the same puzzle sequence.'},{href:'/competitions/',tag:'Host an event',title:'Riya competitions',desc:'Run a local Swiss or Arena-style event.'},{href:'/variants/bughouse/',tag:'Team table',title:'Bughouse',desc:'Two boards, four players and shared reserve pieces.'},{href:'/variants/four-player/',tag:'Four-seat table',title:'Four-Player Chess',desc:'A cross-shaped board for teams and free-for-all.'},{href:'/settings/',tag:'Spatial design',title:'Make it 3D',desc:'Choose a viewing angle or return to classic 2D.'}].map(c=><Link key={c.href} href={c.href} className="riya-card transition-colors hover:border-brass"><p className="riya-eyebrow">{c.tag}</p><h2 className="type-wide mt-2 text-xl">{c.title}</h2><p className="mt-2 text-sm text-muted">{c.desc}</p><span className="mt-3 block text-sm font-bold text-brass">Explore →</span></Link>)}</section>
+      <section aria-labelledby="bots-heading" className="border-t border-line pt-10">
+        <h2 id="bots-heading" className="type-wide text-2xl">
+          The bots
+        </h2>
+        <p className="mt-1 text-muted">Ordered by strength. Ratings are approximate.</p>
+        <ol className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
+          {BOTS.map((bot) => (
+            <li key={bot.id}>
+              <Link prefetch={false} href={`/play/bot?bot=${bot.id}`} className="group flex items-center gap-3 rounded-lg p-1 -m-1 hover:bg-surface-2">
+                <BotAvatar bot={bot} />
+                <span className="min-w-0">
+                  <span className="block font-semibold group-hover:underline">{bot.name}</span>
+                  <span className="type-clock block text-muted">~{bot.rating}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+    </>
+  );
+}

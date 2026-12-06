@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum GameMode {
+  BOT
+  ONLINE
+}
+
+/// A finished game. Phase 1 stores games against bots; Phase 3 adds online
+/// games (players, ratings) to the same table.
+model Game {
+  id          String   @id @default(cuid())
+  mode        GameMode @default(BOT)
+  /// Anonymous browser id (httpOnly cookie) until accounts arrive in Phase 3.
+  guestId     String?  @map("guest_id")
+  /// Set once accounts exist (Phase 3).
+  userId      String?  @map("user_id")
+  variant     String   @default("standard")
+  botId       String?  @map("bot_id")
+  botLevel    Int?     @map("bot_level")
+  /// "w" or "b": the colour the human played.
+  playerColor String?  @map("player_color")
+  /// PGN style, e.g. "300+2"; null when there was no clock.
+  timeControl String?  @map("time_control")
+  /// "1-0", "0-1" or "1/2-1/2"
+  result      String
+  /// checkmate, resign, timeout, stalemate, threefold, fifty-move, ...
+  termination String
+  pgn         String
+  finalFen    String   @map("final_fen")
+  plyCount    Int      @map("ply_count")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([guestId, createdAt])
+  @@index([userId, createdAt])
+  @@map("games")
+}
