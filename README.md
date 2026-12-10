@@ -1,17 +1,17 @@
 # Riya
 
-A chess site that runs entirely in the browser. You can play bots, solve puzzles, try variants, go over your games, or send a friend an invite link and play them directly. There's no server and no account. The engine runs on your machine and your progress stays in your browser.
+A chess site that runs entirely in the browser. You can play bots, solve puzzles, try variants, go over your games, or send a friend an invite link and play them directly. It's a static site with no accounts. The engine runs in your browser, and your progress is saved there too.
 
 Play: https://theraghavraman.github.io/riya/
 
 ## What's in it
 
-- **Bots.** Ten opponents on Stockfish 19 (WebAssembly), with clocks, takebacks and draw offers. Finished games can be saved as PGN.
-- **Puzzles.** 100,000 puzzles with a Glicko-2 rating that only counts your first try. There's also a puzzle of the day, themed sets, a timed sprint, a duel mode and a stats page.
-- **Variants.** Chess960, Three-Check, King of the Hill, Crazyhouse, Atomic, Antichess, Horde and Racing Kings (rules from Fairy-Stockfish via ffish). Also Duck Chess and Fog of War (both experimental), plus Bughouse and four-player chess.
-- **Analysis.** A study board where you can load a game and go through it with the engine, with move arrows.
-- **Play a friend.** Peer-to-peer over WebRTC, using public Nostr relays to find each other (Trystero). Nothing passes through a server of mine.
-- **Apps.** `packaging/` builds an Android APK and a Linux snap from the same site. Both work offline, except online play.
+- Ten bots on Stockfish 19 (WebAssembly), with clocks, takebacks and draw offers. You can save finished games as PGN.
+- 100,000 puzzles with a Glicko-2 rating that only counts your first try. There's also a puzzle of the day, themed sets, a timed sprint, a duel mode and a stats page.
+- Variants: Chess960, Three-Check, King of the Hill, Crazyhouse, Atomic, Antichess, Horde and Racing Kings, with the rules from Fairy-Stockfish (ffish). Duck Chess and Fog of War are there too but still experimental, plus Bughouse and four-player chess.
+- A study board for going through a game with the engine and move arrows.
+- Online play with a friend over WebRTC. The two browsers find each other through public Nostr relays, using Trystero.
+- `packaging/` builds an Android APK and a Linux snap from the same site. Both work offline, apart from online play.
 
 ## Running it locally
 
