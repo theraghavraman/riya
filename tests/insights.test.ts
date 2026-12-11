@@ -8,6 +8,7 @@ import { ASSISTED_KEY, computeBotRating, loadAssisted, markAssisted, suggestedBo
 import { loadReviewSummaries, saveReviewSummary, summarize, REVIEW_SUMMARIES_KEY } from "../src/lib/reviewSummaries";
 import { accuracyTrend, filterGames, focusTip, mistakeTotals, NO_FILTERS, openingFamily, openingOfPgn, openingRecords, outcomeFor, phaseInsights, type InsightGame } from "../src/lib/insights";
 import { decodeGame, encodeGame, shareUrl, tokenFromHash } from "../src/lib/shareLink";
+import { BASE_PATH } from "../src/lib/sitePaths";
 import { passTurn } from "../src/components/game/CoachTools";
 import { BOTS } from "../src/lib/bots";
 import type { Review } from "../src/analysis/review";
@@ -165,7 +166,8 @@ test("share links: round-trip, compact, hostile input rejected", async () => {
   assert.equal(tokenFromHash(`#g=${token}`), token);
   assert.equal(tokenFromHash("#g=bad token"), null);
   assert.equal(tokenFromHash("#other=z1"), null);
-  assert.equal(shareUrl("https://x.test", "zAB"), "https://x.test/analysis/#g=zAB");
+  // On GitHub Pages the site lives under a path prefix (/riya), set at build time.
+  assert.equal(shareUrl("https://x.test", "zAB"), `https://x.test${BASE_PATH}/analysis/#g=zAB`);
 });
 
 test("coach threat: passing the move", () => {
