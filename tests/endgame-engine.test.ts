@@ -33,7 +33,11 @@ test("endgame drills have the evaluation their goal promises", { timeout: 120_00
     const line = r.lines[0];
     assert.ok(line, drill.id);
     if (drill.goal === "draw") assert.ok(line.mate === null && Math.abs(line.cp ?? 0) < 150, `${drill.id} should be level: ${line.cp}/${line.mate}`);
-    // The bishop-and-knight mate is too deep for a short search, but it must still favour the player.
-    else assert.ok((line.mate !== null && line.mate > 0) || (line.cp ?? 0) >= (drill.id === "kbn-k" ? 100 : 400), `${drill.id} should be winning: ${line.cp}/${line.mate}`);
+    // The bishop mates are too deep for a short search, so they get a lower bar; on a slow CI machine the
+    // two-bishop mate can show about +3.7 after 1.5 s. Both must still clearly favour the player.
+    else {
+      const bar = drill.id === "kbn-k" ? 100 : drill.id === "kbb-k" ? 250 : 400;
+      assert.ok((line.mate !== null && line.mate > 0) || (line.cp ?? 0) >= bar, `${drill.id} should be winning: ${line.cp}/${line.mate}`);
+    }
   }
 });
