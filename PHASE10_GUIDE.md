@@ -28,7 +28,7 @@ In the Node benchmark below, a Fast review of an 80-ply game took about 10 s ins
 
 **What helped:** the double-check is what steadies accuracy. Without it, drift stayed at 2.08 / 11.92 pts, although labels still improved slightly (73.5 % / 69.3 %).
 
-**What didn't move much:** labels on moves near a threshold stay sensitive to depth; chess.com also notes that its classifications can change after deeper analysis.
+**What didn't move much:** labels on moves near a threshold stay sensitive to depth; that is true of any engine-based review, where a deeper search can change a move's label.
 
 **Measured** with `npm run review:stability`. It plays six games between Riya's own bots (`tests/fixtures/review-games.json`), reviews each at depths 12, 14 and 16, and compares the faster reviews with the deepest:
 

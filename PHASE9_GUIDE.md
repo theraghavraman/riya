@@ -1,10 +1,10 @@
 # Riya v0.9.0 — Phase 9: Game Review
 
-**Status:** Source implementation delivered and verified locally (§6). Builds on v0.8.0 (Train). The analysis page at `/analysis/` is rebuilt around a guided **Game Review**, modelled on the way chess.com's Game Review works, with Riya's own design, wording, icons and maths. Everything still runs on the player's device.
+**Status:** Source implementation delivered and verified locally (§6). Builds on v0.8.0 (Train). The analysis page at `/analysis/` is rebuilt around a guided **Game Review**, modelled on the guided game reviews common on large chess sites, with Riya's own design, wording, icons and maths. Everything still runs on the player's device.
 
-## 1. Compared with chess.com Game Review
+## 1. Compared with a typical guided game review
 
-| | chess.com Game Review | Riya before (v0.8) | Riya now (v0.9) |
+| | Typical guided review | Riya before (v0.8) | Riya now (v0.9) |
 |---|---|---|---|
 | Move labels | 10: Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss, Blunder | 5: Best, Good, Inaccuracy, Mistake, Blunder | The same 10 |
 | How moves are judged | Expected-points loss: Best 0, Excellent ≤ .02, Good ≤ .05, Inaccuracy ≤ .10, Mistake ≤ .20, Blunder > .20; rating-dependent | Win-chance loss, own cut-offs | Expected-points loss with the same thresholds (one curve for all levels) |
@@ -21,7 +21,7 @@
 | Self analysis | Separate tool | Yes | "Analysis board" mode with a live engine (toggle), candidate lines, side lines that keep the review |
 | Layout | Summary → coach → move list | Every control at once | Start card → coach → summary → move list; engine and import tucked away; phone order board → coach → moves |
 
-**Not included:** chess.com's master database, its rating-specific calibration, coach voice/avatars, courses and skills, and server-side "deep" analysis. Riya's labels will sometimes differ from chess.com's: it uses a different engine depth and its own rules.
+**Not included:** a master-games database, rating-specific calibration, coach voice/avatars, courses and skills, and server-side "deep" analysis. Riya's labels will sometimes differ from other sites': it uses a different engine depth and its own rules.
 
 ## 2. Using it
 

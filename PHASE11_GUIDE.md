@@ -3,7 +3,7 @@
 **Status:** Source implementation delivered and verified locally (§6). Builds on v0.10.0.
 
 This phase does two things:
-- **Closes the gaps with chess.com's game loop:** help while you play, a report as soon as the game ends, a rating, insights over many games, arrows on the board and share links.
+- **Closes the gaps with the game loop of the large chess sites:** help while you play, a report as soon as the game ends, a rating, insights over many games, arrows on the board and share links.
 - **Fixes what a full audit found:** accessibility, layout shift, sound warnings and font loading.
 
 Everything still runs on your device. Nothing needs an account or a server.
@@ -117,25 +117,25 @@ A full audit covered every one of the 37 routes in three modes (desktop light, d
 
 CI runs it after the appearance tests.
 
-## 7. Compared with chess.com, honestly
+## 7. Compared with the large chess sites, honestly
 
 **Where Riya is now level or ahead:**
-- **Game Review has no limit.** On chess.com's free plan you get one full Game Review a day, and unlimited reviews need Premium ([chess.com plans](https://support.chess.com/en/articles/8562418-what-does-each-level-of-membership-get-me)). Riya reviews every game, on your device, with a deeper double-check of key moments.
-- **Insights are free.** On chess.com, Insights are a Premium feature. Riya's are smaller in scope, but you get them with no account.
+- **Game Review has no limit.** Large chess sites often limit full game reviews on their free plans and keep unlimited reviews for paid memberships. Riya reviews every game, on your device, with a deeper double-check of key moments.
+- **Insights are free.** Elsewhere, insights over your games are often a paid feature. Riya's are smaller in scope, but you get them with no account.
 - **Privacy.** There is no account, no tracking and no ads. Share links never touch a server.
-- **Coach help and drawing on the board** match chess.com's assisted bot play and analysis arrows.
+- **Coach help and drawing on the board** match the assisted bot play and analysis arrows found on the large sites.
 - **Themes and pieces:** 19 board finishes, 7 piece sets, 6 3D materials and 6 accent colours, all available offline.
 - **Variants:** twelve of them, including bughouse and four-player, all free.
 - **Accessibility:** a typed-move box, blindfold mode, spoken moves and a 3D board you can drive with the keyboard.
 
-**Where chess.com stays ahead, and why Riya can't simply copy it:**
+**Where the large sites stay ahead, and why Riya can't simply copy it:**
 - **A rated pool of real players and matchmaking.** That needs servers and an anti-cheat system. Riya's online play is friend-to-friend and unrated.
 - **Master game databases and the opening explorer.** That data is licensed and served from servers. Riya's explorer uses only your own games.
 - **Video lessons, a written course library, coaches and clubs.** These are content and community, not code.
 - **Cloud engines and tablebases.** Riya's engine is as strong as your device. A phone reviews more slowly than a data centre.
 - **Cross-device sync.** Riya uses a backup file instead.
 
-So Riya can be better at everything that runs on your device. The network-dependent parts of chess.com are a different kind of product.
+So Riya can be better at everything that runs on your device. The network-dependent parts of the large sites are a different kind of product.
 
 ## 8. New storage keys
 
