@@ -5,7 +5,7 @@ import { join, relative, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
-export const PRIVATE_ROUTES = new Set(['games/','settings/','notifications/','puzzles/stats/']);
+export const PRIVATE_ROUTES = new Set(['games/','settings/','notifications/','puzzles/stats/','profile/']);
 const hash = bytes => createHash('sha256').update(bytes).digest('base64');
 // Online play connects to these signalling relays only (src/config/online.json);
 // moves themselves travel over WebRTC, which connect-src does not govern.
@@ -30,6 +30,11 @@ export function withPolicy(html) {
   if (!/<head(?:\s[^>]*)?>/i.test(html)) throw Error('Exported HTML has no head');
   // Preserve the charset as the first tag and place CSP before scripts/styles/preloads.
   return html.replace(/(<head(?:\s[^>]*)?>)(\s*<meta\s+charset=[^>]*>)?/i,(_,head,charset)=>head+(charset??'')+tag);
+}
+export function withFontPreload(html, href) {
+  html = html.replace(/<link data-riya-font="1"[^>]*>/g, '');
+  if (!href) return html;
+  return html.replace(/(<head(?:\s[^>]*)?>)/i, `$1<link data-riya-font="1" rel="preload" href="${href}" as="font" type="font/woff2" crossorigin="anonymous">`);
 }
 export function resolveSite(base, raw) {
   if (base && (!/^\/[A-Za-z0-9._-]+$/.test(base) || base === '/.' || base === '/..')) throw Error('Invalid base path');
@@ -65,7 +70,9 @@ export function prepare({dir='out',base='',siteUrl,template=readFileSync(new URL
   const sitemap=routes.filter(p=>!PRIVATE_ROUTES.has(p)&&site.publicSite).map(p=>`  <url><loc>${xml(new URL(p,site.root).href)}</loc></url>`).join('\n');
   writeFileSync(join(dir,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap}\n</urlset>\n`);
   writeFileSync(join(dir,'robots.txt'),site.publicSite?`User-agent: *\nAllow: /\nSitemap: ${site.root}sitemap.xml\n`:'User-agent: *\nDisallow: /\n');
-  for(const file of files.filter(f=>f.endsWith('.html'))){const path=join(dir,file);writeFileSync(path,withPolicy(readFileSync(path,'utf8')));}
+  // Preload the Latin UI font so text renders in its final face first (no swap reflow).
+  const font=files.find(f=>/^_next\/static\/media\/archivo-latin-wdth-normal\.[^/]+\.woff2$/.test(f));
+  for(const file of files.filter(f=>f.endsWith('.html'))){const path=join(dir,file);writeFileSync(path,withPolicy(withFontPreload(readFileSync(path,'utf8'),font?`${base}/${font}`:null)));}
   const staticFiles=files.filter(f=>f.startsWith('_next/static/'));
   const shell=['','offline.html','manifest.webmanifest','brand/icon-192.png','brand/icon-512.png','brand/maskable-512.png','brand/icon-180.png',...staticFiles];
   const size=f=>statSync(join(dir,f||'index.html')).size;

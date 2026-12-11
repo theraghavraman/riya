@@ -76,6 +76,8 @@ export interface SearchRequest {
   moves: string[];
   options?: Record<string, string | number | boolean>;
   go: { depth?: number; movetime?: number; nodes?: number };
+  /** Called with the current lines while the search deepens (at most about every 100 ms). */
+  onInfo?: (lines: PvLine[]) => void;
 }
 
 export interface SearchResult {
@@ -268,10 +270,18 @@ export class StockfishClient {
         const go = Object.entries(req.go).filter(([, v]) => v !== undefined)
           .map(([k, v]) => `${k} ${Math.max(1, Math.round(v as number))}`).join(" ");
         const lines = new Map<number, PvLine>();
+        let lastInfo = 0;
         this.searching = true;
         return await this.exchange<SearchResult>(transport, "engine search", this.timeouts.search, (line, done) => {
           const info = parseInfo(line);
-          if (info) lines.set(info.multipv, info);
+          if (info) {
+            lines.set(info.multipv, info);
+            const t = Date.now();
+            if (req.onInfo && epoch === this.epoch && t - lastInfo >= 100 && info.multipv === lines.size) {
+              lastInfo = t;
+              try { req.onInfo([...lines.values()].sort((a, b) => a.multipv - b.multipv)); } catch { /* listener errors never stop a search */ }
+            }
+          }
           else if (line.startsWith("bestmove")) {
             const move = line.split(/\s+/)[1];
             done({ bestmove: move && move !== "(none)" && move !== "0000" ? move : null,

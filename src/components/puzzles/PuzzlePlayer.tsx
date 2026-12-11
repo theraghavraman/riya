@@ -132,7 +132,7 @@ export function PuzzlePlayer({ puzzle, mode, onFirstTry, onDone, children, headi
             {status.text}
           </p>
           {state.total > 1 && (
-            <div className="mt-3 flex items-center gap-1.5" aria-label={`${state.found} of ${state.total} moves found`}>
+            <div className="mt-3 flex items-center gap-1.5" role="img" aria-label={`${state.found} of ${state.total} moves found`}>
               {Array.from({ length: state.total }, (_, i) => (
                 <span key={i} className={`h-1.5 flex-1 rounded-full ${i < state.found ? "bg-ok" : "bg-surface-2"}`} />
               ))}

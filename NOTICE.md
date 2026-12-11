@@ -37,6 +37,13 @@ labelled as sample positions with estimated ratings, not a production import.
 Generated production shards are CC0 data; the import and application code
 remain GPL-3.0-only. No new third-party runtime dependencies were introduced.
 
+## Opening names
+The Opening library, opening names and Book moves use the Lichess chess-openings data set
+(https://github.com/lichess-org/chess-openings), dedicated to the public domain under CC0 1.0.
+The five TSV files are vendored unmodified in vendor/chess-openings with their licence; the
+generated src/data/openingCatalog.generated.ts converts the moves to UCI and spells "Defense"
+and "Center" as "Defence" and "Centre". The code remains GPL-3.0-only.
+
 ## Variant rules
 ffish-es6 0.7.10, based on Fairy-Stockfish, GPL v3. The installed WASM and JavaScript files are copied without modification. Complete corresponding source must be published; see SOURCE_PUBLICATION.md. Riya original local search and Duck/Fog rules are covered by the project GPL.
 

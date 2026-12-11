@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { SLATE_PIECES } from "@/components/board/SlatePieces";
+import { usePieceSet } from "@/components/board/pieceSets";
 import { BOTS, getBot, type Bot } from "@/lib/bots";
 import { storageKey } from "@/lib/sitePaths";
 import { BOT_TIME_CONTROLS } from "@/lib/timeControls";
 import { BotAvatar } from "./BotAvatar";
+import { computeBotRating, loadAssisted, suggestedBot, type BotRating } from "@/lib/botRating";
+import { loadLocalGames } from "@/lib/localGames";
 
 export type ColorChoice = "w" | "random" | "b";
 
@@ -24,9 +26,13 @@ interface Props {
 }
 
 export function BotSetup({ initialBotId, onStart }: Props) {
+  const SLATE_PIECES = usePieceSet();
   const [botId, setBotId] = useState(getBot(initialBotId)?.id ?? "fennick");
   const [color, setColor] = useState<ColorChoice>("random");
   const [tcId, setTcId] = useState("none");
+  const [rating, setRating] = useState<BotRating | null>(null);
+  useEffect(() => { try { setRating(computeBotRating(loadLocalGames(), loadAssisted())); } catch { /* no rating shown */ } }, []);
+  const suggested = rating && rating.games ? suggestedBot(rating.rating, BOTS) : null;
 
   // Restore the last settings (the bot from the URL, if any, wins).
   useEffect(() => {
@@ -59,7 +65,14 @@ export function BotSetup({ initialBotId, onStart }: Props) {
       <h1 className="type-display text-[clamp(2rem,4.5vw,3rem)]">Choose your opponent</h1>
       <p className="mt-2 max-w-prose text-muted">Ten bots, from someone who just learned the moves to the engine at full strength. Or <Link href="/play/online/" prefetch={false} className="font-semibold text-brass underline underline-offset-2">play a friend online</Link>.</p>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <p className="mt-3 min-h-6 text-sm" data-testid="bot-rating-line">
+        {rating && rating.games > 0 ? (
+          <>Your bot rating: <strong className="tabular-nums">{rating.rating}{rating.provisional ? "?" : ""}</strong> <span className="text-muted">from {rating.games} unassisted game{rating.games === 1 ? "" : "s"}.</span>
+            {suggested && suggested !== bot.id && <> <button type="button" className="font-semibold text-brass underline underline-offset-2" onClick={() => setBotId(suggested)}>Pick a fair match: {getBot(suggested)?.name}</button></>}</>
+        ) : rating ? <span className="text-muted">Win, lose or draw against any bot without help to get a bot rating.</span> : null}
+      </p>
+
+      <div className="mt-5 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div role="radiogroup" aria-label="Bot" className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
           {BOTS.map((b) => {
             const selected = b.id === bot.id;
@@ -78,7 +91,7 @@ export function BotSetup({ initialBotId, onStart }: Props) {
                 <span className="w-5 text-right text-sm tabular-nums text-muted">{b.level}</span>
                 <BotAvatar bot={b} />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{b.name}</span>
+                  <span className="block font-semibold">{b.name}{b.id === suggested && <span className="ml-2 rounded bg-brass/15 px-1.5 py-0.5 text-[11px] font-semibold text-brass">Fair match</span>}</span>
                   <span className="block truncate text-sm text-muted">{b.tagline}</span>
                 </span>
                 <span className="type-clock text-lg text-muted">~{b.rating}</span>

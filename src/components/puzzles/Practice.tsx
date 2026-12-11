@@ -46,7 +46,7 @@ function Practice({ manifest, mode }: {
         if (req === request.current)
             setLoading(false);
     } }
-    useEffect(() => { void load(''); return () => { request.current++; }; }, [manifest, mode]); // load once per catalogue and mode
+    useEffect(() => { const t = mode === 'theme' ? new URLSearchParams(window.location.search).get('theme') : null; const initial = t && PUZZLE_THEMES.some(x => x.id === t) ? t : ''; if (initial) setTheme(initial); void load(initial); return () => { request.current++; }; }, [manifest, mode]); // load once per catalogue and mode; ?theme=fork preselects a theme
     const rated = mode === 'rated';
     const daily = mode === 'daily';
     const currentRecorded = daily && progress.dailyDays.includes(day);

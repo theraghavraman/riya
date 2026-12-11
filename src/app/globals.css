@@ -3,6 +3,16 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Riya: orchid, ivory and plum. The historic token names are retained for compatibility. */
+/* A fallback sized to Archivo's metrics, so text keeps its place while the web font loads. */
+@font-face {
+  font-family: "Archivo Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("Liberation Sans");
+  size-adjust: 98.7%;
+  ascent-override: 89.2%;
+  descent-override: 21.3%;
+  line-gap-override: 0%;
+}
+
 :root {
   --bg: #f5f1f7;
   --surface: #fffafd;
@@ -34,7 +44,7 @@
 }
 
 @theme inline {
-  --font-sans: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Archivo Variable", "Archivo", "Archivo Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -109,7 +119,7 @@ body {
 
 /* A framed playing surface, with stronger contrast and touch-friendly preferences. */
 .riya-board-shell { border-radius: 13px; }
-.riya-board-shell > [data-fen] { border-radius: 12px; outline: 1px solid var(--line); box-shadow: 0 10px 24px #20182d21, 0 2px 4px #20182d15; }
+.riya-board-shell [data-fen] { border-radius: 12px; outline: 1px solid var(--line); box-shadow: 0 10px 24px #20182d21, 0 2px 4px #20182d15; }
 .riya-piece { display:block; filter:drop-shadow(0 2px 1px #20192b25); }
 .riya-board-appearance { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:10px 0 3px; font-size:12px; font-weight:600; color:var(--muted); }
 .riya-swatch { width:28px; height:28px; border-radius:8px; border:1px solid var(--line); cursor:pointer; }
@@ -155,3 +165,32 @@ body {
  .riya-board-appearance{flex-wrap:wrap}
  .riya-board-shell{min-width:0}
 }
+
+/* Train section */
+@keyframes riya-flash { from { opacity: 1 } to { opacity: 0 } }
+.riya-flash { animation: riya-flash .6s ease-out forwards }
+@keyframes riya-pop { 0% { transform: scale(.85); opacity: 0 } 60% { transform: scale(1.06); opacity: 1 } 100% { transform: scale(1) } }
+.riya-pop { animation: riya-pop .35s ease-out }
+.riya-timer { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden }
+.riya-timer > span { display: block; height: 100%; background: var(--brass); transition: width .2s linear }
+@media (prefers-reduced-motion: reduce) { .riya-flash { animation: none; opacity: .7 } .riya-pop { animation: none } .riya-timer > span { transition: none } }
+
+/* Interface themes: data-accent on <html>. Light first, then dark (html.dark wins on specificity). */
+:root[data-accent="ocean"] { --bg:#eff5f9; --surface:#fbfdff; --surface-2:#e2edf4; --line:#cfdeea; --muted:#566a7c; --brass:#2f6fa8; --brass-hover:#245a8b; }
+html.dark[data-accent="ocean"] { --bg:#141c25; --surface:#1b2632; --surface-2:#243343; --line:#33475c; --muted:#a9bccd; --brass:#8cc4f2; --brass-hover:#b3d9fa; --on-brass:#0e2236; }
+:root[data-accent="forest"] { --bg:#f0f6f1; --surface:#fcfefc; --surface-2:#e1ede4; --line:#cfe0d3; --muted:#56705e; --brass:#2f7d58; --brass-hover:#246646; }
+html.dark[data-accent="forest"] { --bg:#141d18; --surface:#1b2820; --surface-2:#24362b; --line:#34493b; --muted:#a9c4b0; --brass:#8fd6ad; --brass-hover:#b5e8c9; --on-brass:#0f2419; }
+:root[data-accent="ember"] { --bg:#faf3ee; --surface:#fffcfa; --surface-2:#f2e4da; --line:#e8d4c6; --muted:#7a5f50; --brass:#c25a22; --brass-hover:#a2471a; }
+html.dark[data-accent="ember"] { --bg:#1f1713; --surface:#2a1f1a; --surface-2:#382922; --line:#4d3a30; --muted:#cdb3a4; --brass:#f4a274; --brass-hover:#ffc09a; --on-brass:#2a140a; }
+:root[data-accent="rose"] { --bg:#faf1f4; --surface:#fffbfc; --surface-2:#f1e0e7; --line:#e6cfd9; --muted:#7a5868; --brass:#b8456f; --brass-hover:#9a3559; }
+html.dark[data-accent="rose"] { --bg:#1f1519; --surface:#2a1d23; --surface-2:#38262f; --line:#4d3541; --muted:#cfb0be; --brass:#f39bbd; --brass-hover:#ffbdd5; --on-brass:#2c0f1b; }
+:root[data-accent="graphite"] { --bg:#f3f3f4; --surface:#fdfdfd; --surface-2:#e6e6e9; --line:#d6d6db; --muted:#5d606b; --brass:#4a4f5c; --brass-hover:#373b45; }
+html.dark[data-accent="graphite"] { --bg:#17181b; --surface:#202226; --surface-2:#2b2e33; --line:#3c4048; --muted:#b2b5bd; --brass:#c9ccd4; --brass-hover:#e2e4e9; --on-brass:#1a1c20; }
+/* Theme and palette changes fade instead of snapping. */
+html.riya-theme-fade, html.riya-theme-fade * { transition: background-color .25s ease, border-color .25s ease, color .2s ease !important; }
+.riya-swatch-strip { display:flex; gap:6px; overflow-x:auto; max-width:min(100%, 21rem); padding:4px; scroll-snap-type:x proximity; scrollbar-width:thin; }
+.riya-swatch-strip > .riya-swatch { flex:none; overflow:hidden; scroll-snap-align:start; }
+.riya-gallery-item { display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px; border-radius:12px; border:1px solid var(--line); background:var(--surface-2); font-size:.75rem; font-weight:600; cursor:pointer; min-width:0; transition:border-color .15s, transform .15s; }
+.riya-gallery-item:hover { border-color:var(--brass); transform:translateY(-1px); }
+.riya-gallery-item[aria-pressed=true] { border-color:var(--brass); box-shadow:inset 0 0 0 1px var(--brass); }
+@media (prefers-reduced-motion: reduce) { .riya-gallery-item, .riya-gallery-item:hover { transition:none; transform:none; } }

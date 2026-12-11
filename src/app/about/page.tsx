@@ -50,6 +50,13 @@ const CREDITS: Credit[] = [
     links: [{ href: "https://database.lichess.org/#puzzles", text: "Puzzle database" }],
   },
   {
+    label: "Openings",
+    name: "Lichess chess-openings",
+    licence: "CC0 public domain",
+    note: "Names, ECO codes and moves of 3,865 named openings, used for the Opening library, opening names and Book moves in Game Review. Vendored unmodified in vendor/chess-openings; Riya spells Defence and Centre the British way.",
+    links: [{ href: "https://github.com/lichess-org/chess-openings", text: "chess-openings data" }],
+  },
+  {
     label: "Chess pieces",
     name: "Riya Meridian and Riya Onyx — original SVG sets",
     licence: "GPL-3.0-only",
@@ -93,7 +100,7 @@ export default function AboutPage() {
     <div className="max-w-3xl pt-6 lg:pt-10">
       <h1 className="type-display text-[clamp(2rem,4.5vw,3rem)]">About {BRAND.name}</h1>
       <p className="mt-4 text-lg leading-relaxed text-muted">
-        A place to play chess against bots of every strength, with tactical puzzles and local chess variants; online play and game analysis are future work. Finished games and puzzle progress are stored on this device, not on a server. It is built on
+        A place to play chess against bots of every strength and against friends online, with tactical puzzles, local chess variants, game analysis and training drills for coordinates, openings and endgames. Finished games, puzzle progress and training records are stored on this device, not on a server. It is built on
         open-source software and open data, credited below.
       </p>
 

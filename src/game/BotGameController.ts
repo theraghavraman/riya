@@ -86,6 +86,8 @@ export class BotGameController {
   private lowTimeWarned = false;
   private startedAt = new Date();
   private clientGameId = crypto.randomUUID();
+  /** The id this game will be saved under in My games. */
+  get gameId(): string { return this.clientGameId; }
 
   constructor(
     private readonly engine: StockfishClient,

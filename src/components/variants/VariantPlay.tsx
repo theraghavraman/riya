@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { publicAsset } from "@/lib/sitePaths";
 import { usePreferences } from "@/hooks/usePreferences";
-import { ONYX_PIECES } from "@/components/board/OnyxPieces";
-import { SLATE_PIECES } from "@/components/board/SlatePieces";
+import { usePieceSet } from "@/components/board/pieceSets";
+import { textureCss } from "@/lib/boardThemes";
 import { BoardAppearance, useBoardTheme } from "@/components/board/BoardAppearance";
 import { SpatialBoard, cellsFromPieces, type Cell3D } from "@/components/board/SpatialBoard";
 import { MoveList } from "@/components/game/MoveList";
@@ -40,7 +40,7 @@ const color = (p: string) => (p === p.toUpperCase() ? "w" : "b");
 const BOT_REPLY_DELAY_MS = 60;
 
 function Piece({ piece }: { piece: string }) {
-  const pieces = usePreferences().pieces === "onyx" ? ONYX_PIECES : SLATE_PIECES;
+  const pieces = usePieceSet();
   return piece === "*" ? (
     <svg viewBox="0 0 64 64" width="88%" aria-hidden="true">
       <ellipse cx="30" cy="43" rx="22" ry="12" fill="#f7c964" stroke="#735034" strokeWidth="2" />
@@ -295,6 +295,7 @@ export function VariantPlay({ variant }: { variant: Variant }) {
               />
             </div>
           ) : (
+            <div className="relative">
             <div className="riya-board-grid" data-testid="variant-board" data-orientation={orient} data-turn={state?.turn ?? "w"} data-reviewing={reviewing || undefined}>
               {ordered.map((s) => {
                 const p = shown?.cells[s],
@@ -324,7 +325,8 @@ export function VariantPlay({ variant }: { variant: Variant }) {
                     }}
                     className="riya-square"
                     style={{
-                      background: hidden ? "#51465f" : !reviewing && selected === s ? "#f4ce8d" : light ? theme.light : theme.dark,
+                      backgroundColor: hidden ? "#51465f" : !reviewing && selected === s ? "#f4ce8d" : light ? theme.light : theme.dark,
+                      backgroundImage: hidden ? undefined : textureCss(theme.texture, !light),
                       boxShadow: shown?.check.includes(s) ? "inset 0 0 22px #d94054" : highlight ? "inset 0 0 0 999px #ffd08b70" : undefined,
                     }}
                   >
@@ -340,19 +342,22 @@ export function VariantPlay({ variant }: { variant: Variant }) {
                         }
                       />
                     )}
-                    {(orient === "white" ? s[0] === "a" : s[0] === "h") && (
-                      <span className="pointer-events-none absolute top-0.5 left-1 text-[10px] font-bold" style={{ color: hidden ? "#d9cfe4" : light ? theme.dark : theme.light }}>
-                        {s[1]}
-                      </span>
-                    )}
-                    {(orient === "white" ? s[1] === "1" : s[1] === "8") && (
-                      <span className="pointer-events-none absolute right-1 bottom-0.5 text-[10px] font-bold" style={{ color: hidden ? "#d9cfe4" : light ? theme.dark : theme.light }}>
-                        {s[0]}
-                      </span>
-                    )}
                   </button>
                 );
               })}
+            </div>
+            {/* Coordinates sit in their own layer so each square's name stays just its square. */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 text-[10px] font-bold">
+              {Array.from({ length: 8 }, (_, i) => {
+                const rank = orient === "white" ? 8 - i : i + 1, file = orient === "white" ? files[i] : files[7 - i];
+                const rankSq = `${orient === "white" ? "a" : "h"}${rank}`, fileSq = `${file}${orient === "white" ? 1 : 8}`;
+                const tone = (sq: string) => (isHidden(sq) ? "#d9cfe4" : (files.indexOf(sq[0]) + Number(sq[1])) % 2 === 0 ? theme.dark : theme.light);
+                return [
+                  <span key={`r${i}`} className="absolute left-1" style={{ top: `calc(${i * 12.5}% + 2px)`, color: tone(rankSq) }}>{rank}</span>,
+                  <span key={`f${i}`} className="absolute bottom-0.5" style={{ right: `calc(${(7 - i) * 12.5}% + 4px)`, color: tone(fileSq) }}>{file}</span>,
+                ];
+              })}
+            </div>
             </div>
           )}
           {state && <MoveNav sans={state.history} shownPly={shownPly} onSelect={selectPly} standalone className="mt-2 lg:hidden" />}

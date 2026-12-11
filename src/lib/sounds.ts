@@ -13,9 +13,17 @@ const buffers = new Map<SoundName, AudioBuffer>();
 let mutedMemory=false;
 const muteListeners = new Set<(muted: boolean) => void>();
 
+/** True once the page has received a click, tap or key press (audio may start). */
+function userHasInteracted(): boolean {
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  return ua ? ua.hasBeenActive : true;
+}
+let waitingForGesture = false;
+
 function audioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   if (!ctx) {
+    if (!userHasInteracted()) return null;
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return null;
     ctx = new Ctor();
@@ -25,7 +33,15 @@ function audioContext(): AudioContext | null {
 
 export function preloadSounds(): Promise<void> {
   const ac = audioContext();
-  if (!ac) return Promise.resolve();
+  if (!ac) {
+    // Before any interaction browsers refuse to start audio; load on the first gesture instead.
+    if (typeof window !== "undefined" && !waitingForGesture && !userHasInteracted()) {
+      waitingForGesture = true;
+      const go = () => { ["pointerdown", "keydown"].forEach(t => window.removeEventListener(t, go, true)); waitingForGesture = false; void preloadSounds(); };
+      ["pointerdown", "keydown"].forEach(t => window.addEventListener(t, go, true));
+    }
+    return Promise.resolve();
+  }
   loading ??= Promise.all(
     NAMES.map(async (name) => {
       try {

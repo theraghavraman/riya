@@ -76,6 +76,18 @@ jobs:
         run: npm run test:phase6-browser
       - name: Verify installation, offline cache, SEO, mobile navigation and CSP
         run: npm run test:phase7-browser
+      - name: Test the Train section, typed moves and blindfold in a real browser
+        run: npm run test:train-browser
+      - name: Test Game Review (classifications, coach, key moves, retry) in a real browser
+        run: npm run test:review-browser
+      - name: Test themes, tiles, piece sets and smooth movement in a real browser
+        run: npm run test:appearance-browser
+      - name: Test coach help, game report, rating, drawing, insights and share links in a real browser
+        run: npm run test:v11-browser
+      - name: Test the Learn lessons (drills, moves, questions, progress) in a real browser
+        run: npm run test:learn-browser
+      - name: Test the Opening library (search, families, practice, explorer) in a real browser
+        run: npm run test:openings-browser
       - name: Check public source publication and binary integrity
         env:
           REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
