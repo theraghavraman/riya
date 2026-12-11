@@ -2,8 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePreferences } from "@/hooks/usePreferences";
-import { ONYX_PIECES } from "./OnyxPieces";
-import { SLATE_PIECES } from "@/components/board/SlatePieces";
+import { usePieceSet } from "./pieceSets";
 
 const CHOICES = [
   { piece: "q", label: "Queen" },
@@ -23,7 +22,7 @@ interface Props {
 
 /** Overlay that drops down (or up) from the promotion square, like a real piece tray. */
 export function PromotionPicker({ color, square, orientation, onPick, onCancel, spatial }: Props) {
-  const pieces=usePreferences().pieces==="onyx"?ONYX_PIECES:SLATE_PIECES;
+  const pieces=usePieceSet();
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus(), []);
 

@@ -1,8 +1,7 @@
 "use client";
 import { usePreferences } from "@/hooks/usePreferences";
-import { ONYX_PIECES } from "@/components/board/OnyxPieces";
 import type { ReactNode } from "react";
-import { SLATE_PIECES } from "@/components/board/SlatePieces";
+import { usePieceSet } from "@/components/board/pieceSets";
 import type { Side } from "@/game/rules";
 
 interface Props {
@@ -19,7 +18,7 @@ interface Props {
 }
 
 export function PlayerBar({ name, detail, avatar, captured, capturedColor, advantage, clock, thinking, active }: Props) {
-  const pieces=usePreferences().pieces==="onyx"?ONYX_PIECES:SLATE_PIECES;
+  const pieces=usePieceSet();
   return (
     <div className="flex items-center gap-3 py-2">
       {avatar}

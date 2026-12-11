@@ -1,8 +1,8 @@
 {
   "name": "riya",
   "productName": "Riya Chess",
-  "version": "1.0.0",
-  "description": "Chess against ten bots, 100,000 puzzles, twelve variants and online play with a friend. Works offline.",
+  "version": "1.1.0",
+  "description": "Chess against ten bots, 100,000 puzzles, lessons, training, game review, twelve variants and online play with a friend. Works offline.",
   "main": "main.js",
   "author": {
     "name": "Raghav Raman",
@@ -37,7 +37,7 @@
       ],
       "category": "Game",
       "icon": "build/icon.png",
-      "synopsis": "Chess: bots, 100,000 puzzles, variants and online play",
+      "synopsis": "Chess: bots, puzzles, lessons, game review and variants",
       "syncDesktopName": true
     },
     "snapcraft": {
@@ -45,8 +45,8 @@
       "core22": {
         "confinement": "strict",
         "grade": "stable",
-        "summary": "Chess: ten bots, 100,000 puzzles, variants and play a friend",
-        "description": "Play chess against ten bots, solve 100,000 rated puzzles, try twelve variants and play a friend online, all in one window. Everything except online play works fully offline, and nothing needs an account.\n\n**Play**\n\n* Ten original bots, from a gentle beginner to full-strength Stockfish 19, with clocks, hints and takebacks.\n* Play a friend online: send an invite link, and your two computers connect directly. Works with friends on the website too.\n* Bughouse and Four-Player Chess on one screen.\n\n**Puzzles**\n\n* 100,000 rated puzzles that adapt to your level.\n* Puzzle of the Day, 73 themes, a timed Puzzle Sprint and Puzzle Duel.\n\n**Variants**\n\n* Chess960, Three-Check, King of the Hill, Crazyhouse, Atomic, Antichess, Horde, Racing Kings, Duck Chess and Fog of War.\n\n**Study**\n\n* Analysis board with engine lines, move review arrows, PGN import and export, and local events.\n* Classic 2D boards and an original 3D table, light and dark themes.\n\nYour games, ratings and settings stay on your computer.\n\nRiya is free software under the GNU GPL v3. Source code: https://github.com/theraghavraman/riya",
+        "summary": "Chess: bots, 100,000 puzzles, lessons, game review and variants",
+        "description": "Play chess against ten bots, solve 100,000 rated puzzles, learn with step-by-step lessons, train, review your games, try twelve variants and play a friend online, all in one window. Everything except online play works fully offline, and nothing needs an account.\n\n**Play**\n\n* Ten original bots, from a gentle beginner to full-strength Stockfish 19, with clocks, hints, takebacks and optional coach help.\n* A game report as soon as a game ends, and a rating from your bot games.\n* Play a friend online: send an invite link, and your two computers connect directly. Works with friends on the website too.\n* Bughouse and Four-Player Chess on one screen.\n\n**Learn and train**\n\n* Lessons from how the pieces move to checkmates, with drills and questions.\n* An opening library of 3,865 named openings, with an opening trainer that uses spaced repetition.\n* Endgame, coordinate and knight-route trainers, and a position editor.\n\n**Puzzles**\n\n* 100,000 rated puzzles that adapt to your level.\n* Puzzle of the Day, 73 themes, a timed Puzzle Sprint and Puzzle Duel.\n\n**Variants**\n\n* Chess960, Three-Check, King of the Hill, Crazyhouse, Atomic, Antichess, Horde, Racing Kings, Duck Chess and Fog of War.\n\n**Study**\n\n* Game Review: every move labelled, key moments, accuracy, and a chance to retry your mistakes.\n* Analysis board with engine lines, arrows, PGN import and export, share links and insights over your games.\n* Classic 2D boards and an original 3D table, with board themes and piece sets.\n\nYour games, ratings and settings stay on your computer.\n\nRiya is free software under the GNU GPL v3. Source code: https://github.com/theraghavraman/riya",
         "allowNativeWayland": false,
         "executableArgs": [
           "--ozone-platform=x11"

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { APP_SHELL } from "@/lib/appShell";
 const LINKS = [
-  { href: "/play/bot/", label: "Play" }, { href: "/puzzles/", label: "Puzzles" },
+  { href: "/play/bot/", label: "Play" }, { href: "/learn/", label: "Learn" }, { href: "/puzzles/", label: "Puzzles" }, { href: "/train/", label: "Train" },
   { href: "/variants/", label: "Variants" }, { href: "/analysis/", label: "Analysis" },
   { href: "/competitions/", label: "Events" }, { href: "/games/", label: "My games" },
   { href: "/settings/", label: "Settings" }, { href: "/about/", label: "About" },

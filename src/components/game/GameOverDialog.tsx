@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { BotAvatar } from "@/components/bots/BotAvatar";
 import type { SaveState } from "@/game/BotGameController";
 import { TERMINATION_TEXT, type GameOutcome, type Side } from "@/game/rules";
@@ -19,6 +19,7 @@ interface Props {
   onDownload: () => void;
   onAnalyze:()=>void;
   onClose: () => void;
+  report?: ReactNode;
 }
 
 export function resultHeadline(outcome: GameOutcome, playerColor: Side, botName: string) {
@@ -28,7 +29,7 @@ export function resultHeadline(outcome: GameOutcome, playerColor: Side, botName:
   return { title: `${botName} won`, sentence: `${botName} won ${how}.` };
 }
 
-export function GameOverDialog({ bot, playerColor, outcome, botLine, save, onRetrySave, onPlayAgain, onChangeBot, onDownload, onAnalyze, onClose }: Props) {
+export function GameOverDialog({ bot, playerColor, outcome, botLine, save, onRetrySave, onPlayAgain, onChangeBot, onDownload, onAnalyze, onClose, report }: Props) {
   const primary = useRef<HTMLButtonElement>(null);
   const { title, sentence } = resultHeadline(outcome, playerColor, bot.name);
 
@@ -46,7 +47,7 @@ export function GameOverDialog({ bot, playerColor, outcome, botLine, save, onRet
         aria-modal="true"
         aria-labelledby="game-over-title"
         onClick={(e) => e.stopPropagation()}
-        className="bubble-in w-full max-w-sm rounded-xl bg-surface p-5 shadow-2xl ring-1 ring-line"
+        className="bubble-in max-h-[calc(100dvh-1.5rem)] w-full max-w-sm overflow-y-auto rounded-xl bg-surface p-5 shadow-2xl ring-1 ring-line"
       >
         <h2 id="game-over-title" className="type-display text-[2rem]">
           {title}
@@ -79,8 +80,10 @@ export function GameOverDialog({ bot, playerColor, outcome, botLine, save, onRet
           )}
         </p>
 
+        {report}
+
         <div className="mt-5 grid gap-2">
-          <button type="button" className="riya-primary" onClick={onAnalyze}>Match Analysis</button>
+          <button type="button" className="riya-primary" onClick={onAnalyze}>Game Review</button>
           <button ref={primary} type="button" onClick={onPlayAgain} className="min-h-11 rounded-md bg-brass px-4 font-semibold text-on-brass hover:bg-brass-hover">
             Play {bot.name} again
           </button>

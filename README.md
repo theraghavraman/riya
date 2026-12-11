@@ -9,7 +9,9 @@ Play: https://theraghavraman.github.io/riya/
 - Ten bots on Stockfish 19 (WebAssembly), with clocks, takebacks and draw offers. You can save finished games as PGN.
 - 100,000 puzzles with a Glicko-2 rating that only counts your first try. There's also a puzzle of the day, themed sets, a timed sprint, a duel mode and a stats page.
 - Variants: Chess960, Three-Check, King of the Hill, Crazyhouse, Atomic, Antichess, Horde and Racing Kings, with the rules from Fairy-Stockfish (ffish). Duck Chess and Fog of War are there too but still experimental, plus Bughouse and four-player chess.
-- A study board for going through a game with the engine and move arrows.
+- Game Review: every move gets a label, with accuracy, key moments and a retry of your mistakes. There's also an analysis board with engine lines and arrows.
+- Lessons from how the pieces move up to checkmates, and an opening library of 3,865 named openings (the CC0 chess-openings data set).
+- Trainers for openings (with spaced repetition), endgames, board coordinates and knight routes, plus a position editor and a profile with insights over your games.
 - Online play with a friend over WebRTC. The two browsers find each other through public Nostr relays, using Trystero.
 - `packaging/` builds an Android APK and a Linux snap from the same site. Both work offline, apart from online play.
 

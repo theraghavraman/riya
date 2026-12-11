@@ -21,6 +21,13 @@ import { GameOverDialog, resultHeadline } from "./GameOverDialog";
 import { MoveList } from "./MoveList";
 import { MoveNav } from "./MoveNav";
 import { PlayerBar } from "./PlayerBar";
+import { TypedMoveInput } from "./TypedMove";
+import { CoachTools, type CoachArrow } from "./CoachTools";
+import { GameReportCard, useQuickReport, useRatingChange } from "./GameReport";
+import { EvalBar } from "@/components/analysis/ReviewParts";
+import type { Evaluation } from "@/analysis/scoring";
+import { markAssisted } from "@/lib/botRating";
+import { sanToWords, speak } from "@/lib/speech";
 
 interface Props {
   engine: StockfishClient;
@@ -50,6 +57,13 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
   const [flipped, setFlipped] = useState(false);
   const [viewPly, setViewPly] = useState<number | null>(null);
   const [dialogDismissed, setDialogDismissed] = useState(false);
+  const [blindfold, setBlindfold] = useState(false);
+  const [coachArrow, setCoachArrow] = useState<CoachArrow | null>(null);
+  const [evalOn, setEvalOn] = useState(false);
+  const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const announced = useRef(0);
+  const assist = useCallback(() => markAssisted(controller.gameId), [controller]);
 
   const livePly = state.history.length;
   const shownPly = viewPly === null ? livePly : Math.min(viewPly, livePly);
@@ -103,7 +117,19 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
   const needsPromotion = useCallback((from: string, to: string) => canQueue?new Chess(shownFen).get(from as never)?.type==='p'&&['1','8'].includes(to[1]):controller.needsPromotion(from, to), [controller,canQueue,shownFen]);
   useEffect(()=>{if(!queued)return;if(!prefs.premoves||state.status!=="playing"||!isLive){setQueued(null);return;}if(controller.canPlayerMove()){setQueued(null);controller.playerMove(queued.from,queued.to,queued.promotion);}},[queued,prefs.premoves,state,controller,isLive]);
   useEffect(()=>{if(state.outcome&&!reported.current){reported.current=true;notify("Game finished",`Your game against ${bot.name} ended ${state.outcome.result}.`);}},[state.outcome,bot.name]);
-  function openAnalysis(){try{sessionStorage.setItem(storageKey("analysis-import"),controller.currentPgn());router.push("/analysis/");}catch{download();router.push("/analysis/");}}
+  // Screen readers (and, if you turn it on, the speaker) hear each move as it's played.
+  useEffect(() => {
+    const n = state.history.length;
+    if (n <= announced.current) { announced.current = n; return; }
+    announced.current = n;
+    const m = state.history[n - 1];
+    const words = sanToWords(m.san);
+    setAnnouncement(`${m.color === playerColor ? "You played" : `${bot.name} played`} ${words}.`);
+    if (prefs.speakMoves) speak(m.color === playerColor ? words : `${bot.name}: ${words}`);
+  }, [state.history, playerColor, bot.name, prefs.speakMoves]);
+  const report = useQuickReport(engine, state.outcome ? state.pgn : null, controller.gameId);
+  const rating = useRatingChange(controller.gameId, state.save.state === "saved");
+  function openAnalysis(){try{sessionStorage.setItem(storageKey("analysis-import-id"),controller.gameId);}catch{/* optional */}try{sessionStorage.setItem(storageKey("analysis-import"),controller.currentPgn());router.push("/analysis/");}catch{download();router.push("/analysis/");}}
 
 
   const playing = state.status === "playing";
@@ -163,12 +189,16 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
             needsPromotion={needsPromotion}
             onMove={onMove}
             below={boardNav}
+            hidePieces={blindfold && state.status === "playing"}
+            arrows={coachArrow && isLive ? [coachArrow] : undefined}
+            aside={evalOn && playing ? <EvalBar evaluation={evaluation} orientation={orientation} /> : undefined}
           />
         </div>
         {bar(bottomSide)}
       </section>
 
       <aside aria-label="Game panel" className="mt-2 flex flex-col gap-3 lg:mt-0 lg:max-h-[calc(100dvh-8rem)]">
+        <h1 className="sr-only lg:hidden">Game against {bot.name}</h1>
         <div className="hidden lg:block">
           <h1 className="type-wide text-lg">
             {bot.name} <span className="font-normal text-muted">level {bot.level}</span>
@@ -216,6 +246,14 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
           )}
         </p>
 
+        <p className="sr-only" aria-live="polite" data-testid="move-announcer">{announcement}</p>
+        {playing && <TypedMoveInput fen={shownFen} enabled={interactive} onMove={(from, to, promotion) => controller.playerMove(from, to, promotion)} blindfold={blindfold} onBlindfold={setBlindfold} />}
+        {playing && state.engine.status === "ready" && (
+          <CoachTools engine={engine} fen={state.history.length ? state.history[state.history.length - 1].after : DEFAULT_POSITION}
+            ready={interactive && !state.botThinking} botName={bot.name} onArrow={setCoachArrow} onAssist={assist}
+            onEval={setEvaluation} evalOn={evalOn} onToggleEval={setEvalOn} />
+        )}
+
         <div className="order-last lg:order-none lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
           <MoveList sans={sans} shownPly={shownPly} onSelect={selectPly} navClassName="hidden lg:block" />
         </div>
@@ -226,6 +264,7 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
           canOfferDraw={controller.canOfferDraw()}
           onTakeback={() => {
             setQueued(null);
+            assist();
             controller.takeback();
             setViewPly(null);
           }}
@@ -235,7 +274,8 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
           onDownload={download}
         />
 
-        {!playing&&<button className="riya-primary" onClick={openAnalysis}>Match Analysis</button>}
+        {!playing&&state.outcome&&dialogDismissed&&<GameReportCard report={report} playerColor={playerColor} botName={bot.name} rating={rating} />}
+        {!playing&&<button className="riya-primary" onClick={openAnalysis}>Game Review</button>}
         {!playing && (
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={onPlayAgain} className="min-h-11 rounded-md bg-brass px-3 font-semibold text-on-brass hover:bg-brass-hover">
@@ -261,6 +301,7 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
           onDownload={download}
           onAnalyze={openAnalysis}
           onClose={() => setDialogDismissed(true)}
+          report={<GameReportCard report={report} playerColor={playerColor} botName={bot.name} rating={rating} />}
         />
       )}
     </div>

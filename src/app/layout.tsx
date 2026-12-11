@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 };
 
 // Applies the saved (or system) theme before first paint to avoid a flash.
-const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify(storageKey("theme"))});var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d)}catch(e){}})();`;
+const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify(storageKey("theme"))});var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);var a=localStorage.getItem(${JSON.stringify(storageKey("accent"))});if(a&&a!=='orchid'&&/^[a-z]+$/.test(a))document.documentElement.setAttribute('data-accent',a)}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -32,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a className="riya-skip-link" href="#main-content">Skip to main content</a>
         <PwaProvider>
           <SiteHeader />
-          <main id="main-content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-16 sm:px-6">{children}</main>
+          <main id="main-content" tabIndex={-1} className="mx-auto min-h-[calc(100dvh-3.5rem)] w-full min-w-0 max-w-6xl px-4 pb-16 sm:px-6">{children}</main>
           <SiteFooter />
         </PwaProvider>
       </body>
