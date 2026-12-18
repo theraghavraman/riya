@@ -141,18 +141,36 @@ export const withHint = (d: Drill): Drill => ({ ...d, hints: d.hints + 1 });
 /** Days until the next review for each Leitner box. */
 export const BOX_DAYS = [0, 1, 3, 7, 14, 30];
 export const MASTERED_BOX = 3;
-export interface LineProgress { box: number; reps: number; perfect: number; lastAt: string; dueAt: string }
+export interface LineProgress {
+  box: number; reps: number; perfect: number; lastAt: string; dueAt: string;
+  /** Highest box this line has reached (badges use it, so a later slip never takes one away). */
+  best?: number;
+}
 export type OpeningProgress = Record<string, LineProgress>;
 export const OPENING_PROGRESS_KEY = storageKey("opening-progress-v1");
 
-/** A clean run (no mistakes or hints) moves the line up a box; a messy one moves it down. */
+/** Local midnight `days` calendar days after `now`. */
+const startOfLocalDay = (now: Date, days: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+
+/**
+ * A clean run (no mistakes or hints) moves a due line up a box; a messy one moves it down.
+ * A clean run before the line is due is extra practice: it keeps the box and the due date,
+ * so a line can't be "mastered" by repeating it in one sitting. Due dates fall at the
+ * start of the local day, so "due tomorrow" means any time tomorrow.
+ */
 export function recordRun(prev: LineProgress | undefined, d: Pick<Drill, "mistakes" | "hints">, now: Date): LineProgress {
   const box0 = prev?.box ?? 0;
   const clean = d.mistakes === 0 && d.hints === 0;
+  const early = !!prev && !isDue(prev, now);
+  const reps = (prev?.reps ?? 0) + 1, perfect = (prev?.perfect ?? 0) + Number(clean), lastAt = now.toISOString();
+  const bestBefore = Math.max(prev?.best ?? 0, box0);
+  if (clean && early) return { box: box0, reps, perfect, lastAt, dueAt: prev.dueAt, best: bestBefore };
   const box = clean ? Math.min(BOX_DAYS.length - 1, box0 + 1) : d.mistakes + d.hints <= 1 ? Math.max(0, box0 - 1) : 0;
-  const due = new Date(now.getTime() + BOX_DAYS[box] * 86_400_000);
-  return { box, reps: (prev?.reps ?? 0) + 1, perfect: (prev?.perfect ?? 0) + Number(clean), lastAt: now.toISOString(), dueAt: due.toISOString() };
+  return { box, reps, perfect, lastAt, dueAt: startOfLocalDay(now, BOX_DAYS[box]).toISOString(), best: Math.max(bestBefore, box) };
 }
+
+/** The highest box a line has reached. */
+export const bestBox = (p: LineProgress) => Math.max(p.best ?? 0, p.box);
 
 export const isDue = (p: LineProgress | undefined, now: Date) => !p || Date.parse(p.dueAt) <= now.getTime();
 
@@ -168,7 +186,7 @@ function parseProgress(v: unknown, known: Set<string>): OpeningProgress | null {
   for (const [id, p] of Object.entries(v)) {
     if (!known.has(id) || !isRecord(p)) continue;
     if (isCount(p.box, BOX_DAYS.length - 1) && isCount(p.reps) && isCount(p.perfect) && isIsoDate(p.lastAt) && isIsoDate(p.dueAt))
-      out[id] = { box: p.box, reps: p.reps, perfect: p.perfect, lastAt: p.lastAt, dueAt: p.dueAt };
+      out[id] = { box: p.box, reps: p.reps, perfect: p.perfect, lastAt: p.lastAt, dueAt: p.dueAt, best: isCount(p.best, BOX_DAYS.length - 1) ? Math.max(p.best, p.box) : p.box };
   }
   return out;
 }

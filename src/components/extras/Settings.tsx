@@ -39,7 +39,7 @@ export function Settings() {
   function pickAccent(id: AccentId) { fade(); setAccent(id); setAccentState(id); }
   const toggles = [
     { id: 'sound', title: 'Sound effects', desc: 'Play original move, capture, check and result sounds.', value: !muted, change: (v: boolean) => setMuted(!v) },
-    { id: 'auto-queen', title: 'Auto-queen', desc: 'Promote automatically to a queen. Turn off when a puzzle needs underpromotion.', value: prefs.autoQueen, change: (v: boolean) => setPreferences({ autoQueen: v }) },
+    { id: 'auto-queen', title: 'Auto-queen', desc: 'Promote automatically to a queen. Puzzles always let you choose the piece.', value: prefs.autoQueen, change: (v: boolean) => setPreferences({ autoQueen: v }) },
     { id: 'premoves', title: 'Premoves against bots', desc: 'Queue one geometric move while the standard chess bot is thinking. It executes only if legal after the bot’s reply.', value: prefs.premoves, change: (v: boolean) => setPreferences({ premoves: v }) },
     { id: 'speak', title: 'Speak moves', desc: 'Read each move aloud in bot games (“knight takes e5, check”). Uses a voice on your device where one is available.', value: prefs.speakMoves, change: (v: boolean) => setPreferences({ speakMoves: v }) },
     { id: 'confirm', title: 'Confirm resignation', desc: 'Ask for confirmation before ending a bot or variant game.', value: prefs.confirmResign, change: (v: boolean) => setPreferences({ confirmResign: v }) },

@@ -15,7 +15,7 @@
 //    Miss: after your opponent's error you let the chance go (or let a forced mate slip).
 import { Chess, type Move, type PieceSymbol } from "chess.js";
 import type { PvLine, StockfishClient } from "../engine/StockfishClient";
-import { evaluatePosition, moveInput, uci, type PositionScore, type Study } from "./game";
+import { DEFAULT_MOVETIME, evaluatePosition, moveInput, uci, type PositionScore, type Study } from "./game";
 import { bookInfo, openingNameAt } from "./openingBook";
 import { displayEval, whiteChance, whiteEvaluation, type Evaluation, type Side } from "./scoring";
 
@@ -402,7 +402,9 @@ export function pliesToRecheck(review: Review, limit = 8): number[] {
  * reviews again. Labels on the moments that matter most no longer hinge on a single shallow search.
  */
 export function refineBudget(depth: number): { moves: number; movetime: number } {
-  return depth <= 12 ? { moves: 4, movetime: 1200 } : depth <= 14 ? { moves: 6, movetime: 2000 } : { moves: 8, movetime: 3500 };
+  // Never less time than the first pass had, or the "double check" could be the shallower search.
+  const budget = depth <= 12 ? { moves: 4, movetime: 1200 } : depth <= 14 ? { moves: 6, movetime: 2000 } : { moves: 8, movetime: 3500 };
+  return { moves: budget.moves, movetime: Math.max(DEFAULT_MOVETIME, budget.movetime) };
 }
 export async function refineReview(engine: StockfishClient, study: Study, scores: PositionScore[], depth: number,
   onProgress?: (done: number, total: number) => void, isCancelled: () => boolean = () => false): Promise<{ review: Review; scores: PositionScore[] }> {
@@ -415,7 +417,11 @@ export async function refineReview(engine: StockfishClient, study: Study, scores
     onProgress?.(n, positions.length);
     const terminal = refined[i].evaluation.terminal;
     if (terminal) continue;
-    try { refined[i] = await evaluatePosition(engine, study, i, depth + 4, 2, budget.movetime); } catch { /* keep the first result */ }
+    try {
+      const again = await evaluatePosition(engine, study, i, depth + 4, 2, budget.movetime);
+      // Only a search at least as deep as the first one replaces it.
+      if (again.depth >= refined[i].depth) refined[i] = again;
+    } catch { /* keep the first result */ }
   }
   onProgress?.(positions.length, positions.length);
   return { review: reviewGame(study, refined), scores: refined };

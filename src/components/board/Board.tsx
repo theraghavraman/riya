@@ -42,6 +42,8 @@ export interface BoardProps {
   aside?: ReactNode;
   /** Show a new position at once instead of animating to it (e.g. a new lesson step). */
   instant?: boolean;
+  /** Whether the auto-queen setting may skip the promotion picker. Puzzles turn it off: an underpromotion can be the solution. */
+  allowAutoQueen?: boolean;
 }
 
 const EMPTY_BOARD = "8/8/8/8/8/8/8/8 w - - 0 1";
@@ -67,7 +69,7 @@ function BoardImpl({
   needsPromotion,
   onMove,
   theme: suppliedTheme,
-  marks, arrows, queued, below, hidePieces = false, badge = null, aside, instant = false,
+  marks, arrows, queued, below, hidePieces = false, badge = null, aside, instant = false, allowAutoQueen = true,
 }: BoardProps) {
   const displayFen = hidePieces ? EMPTY_BOARD : fen;
   // Right-click drawings belong to one position: a move or a normal click clears them.
@@ -102,13 +104,13 @@ function BoardImpl({
       setSelection(null);
       if (!interactive || !onMove) return false;
       if (needsPromotion?.(from, to)) {
-        if(prefs.autoQueen)return onMove(from,to,"q");
+        if(prefs.autoQueen&&allowAutoQueen)return onMove(from,to,"q");
         setPromotion({ from, to, fen });
         return false;
       }
       return onMove(from, to);
     },
-    [fen, interactive, needsPromotion, onMove,prefs.autoQueen],
+    [fen, interactive, needsPromotion, onMove,prefs.autoQueen,allowAutoQueen],
   );
 
   const ownPiece = useCallback(

@@ -74,12 +74,13 @@ test("openings: a drill accepts book moves, rejects others and completes", () =>
 });
 
 test("openings: Leitner schedule moves clean runs up and messy runs down", () => {
-  const now = new Date("2026-01-01T00:00:00Z");
+  // Due dates fall at local midnight, and a clean run only moves a line up once it is due.
+  const now = new Date(2026, 0, 1, 10);
   let p = recordRun(undefined, { mistakes: 0, hints: 0 }, now);
-  assert.equal(p.box, 1); assert.equal(p.dueAt, "2026-01-02T00:00:00.000Z");
-  p = recordRun(p, { mistakes: 0, hints: 0 }, now); assert.equal(p.box, 2);
-  p = recordRun(p, { mistakes: 1, hints: 0 }, now); assert.equal(p.box, 1);
-  p = recordRun(p, { mistakes: 2, hints: 1 }, now); assert.equal(p.box, 0); assert.equal(p.reps, 4); assert.equal(p.perfect, 2);
+  assert.equal(p.box, 1); assert.equal(p.dueAt, new Date(2026, 0, 2).toISOString());
+  p = recordRun(p, { mistakes: 0, hints: 0 }, new Date(2026, 0, 2, 9)); assert.equal(p.box, 2);
+  p = recordRun(p, { mistakes: 1, hints: 0 }, new Date(2026, 0, 2, 10)); assert.equal(p.box, 1);
+  p = recordRun(p, { mistakes: 2, hints: 1 }, new Date(2026, 0, 2, 11)); assert.equal(p.box, 0); assert.equal(p.reps, 4); assert.equal(p.perfect, 2);
   const s = memory();
   saveOpeningRun("italian", { mistakes: 0, hints: 0 }, now, s);
   const progress = loadOpeningProgress(s);

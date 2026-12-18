@@ -32,8 +32,27 @@ export interface EngineFlavor {
 
 let threadedFailed = false;
 
-/** Called when the multi-threaded build fails to start; later engines use the single-threaded one. */
-export function markThreadedEngineUnavailable(): void { threadedFailed = true; }
+// A multi-threaded build that broke once on this device is skipped on later visits
+// too, for a week, so a page reload doesn't run into the same stall again.
+const THREADED_FAILED_KEY = "riya-engine-threaded-failed";
+const THREADED_RETRY_MS = 7 * 24 * 60 * 60 * 1000;
+
+function deviceStorage(): Storage | null {
+  try { return (globalThis as typeof globalThis & { localStorage?: Storage }).localStorage ?? null; } catch { return null; }
+}
+
+function threadedFailedOnThisDevice(): boolean {
+  try {
+    const at = Number(deviceStorage()?.getItem(THREADED_FAILED_KEY));
+    return Number.isFinite(at) && at > 0 && Date.now() - at < THREADED_RETRY_MS;
+  } catch { return false; }
+}
+
+/** Called when the multi-threaded build fails or stalls; later engines, also after a reload, use the single-threaded one. */
+export function markThreadedEngineUnavailable(): void {
+  threadedFailed = true;
+  try { deviceStorage()?.setItem(THREADED_FAILED_KEY, String(Date.now())); } catch { /* storage is optional */ }
+}
 
 /**
  * Chooses the engine build for this page. The multi-threaded build is used when
@@ -41,13 +60,13 @@ export function markThreadedEngineUnavailable(): void { threadedFailed = true; }
  * GitHub Pages can't), the device has cores to spare, and it hasn't failed before.
  * One core is left for the page itself so the board stays responsive.
  */
-export function chooseEngineFlavor(env: { isolated?: boolean; cores?: number; memoryGb?: number } = {}): EngineFlavor {
+export function chooseEngineFlavor(env: { isolated?: boolean; cores?: number; memoryGb?: number; singleThreaded?: boolean } = {}): EngineFlavor {
   const g = globalThis as typeof globalThis & { crossOriginIsolated?: boolean; navigator?: Navigator & { deviceMemory?: number } };
   const isolated = env.isolated ?? (g.crossOriginIsolated === true && typeof SharedArrayBuffer !== "undefined");
   const cores = env.cores ?? g.navigator?.hardwareConcurrency ?? 1;
   const memoryGb = env.memoryGb ?? g.navigator?.deviceMemory;
   const threads = Math.max(1, Math.min(cores - 1, 8));
-  if (!isolated || threadedFailed || threads < 2) return { url: ENGINE_SCRIPT_URL, flavor: "single", threads: 1, hashMb: 16 };
+  if (env.singleThreaded || !isolated || threadedFailed || threads < 2 || (env.isolated === undefined && threadedFailedOnThisDevice())) return { url: ENGINE_SCRIPT_URL, flavor: "single", threads: 1, hashMb: 16 };
   // Hash sized to the device. Only some browsers report deviceMemory (in GB); when
   // it's unknown (e.g. Safari) the smaller table is used to stay clear of memory limits.
   return { url: THREADED_ENGINE_SCRIPT_URL, flavor: "threaded", threads, hashMb: memoryGb !== undefined && memoryGb >= 4 ? 64 : 32 };
@@ -78,6 +97,8 @@ export interface SearchRequest {
   go: { depth?: number; movetime?: number; nodes?: number };
   /** Called with the current lines while the search deepens (at most about every 100 ms). */
   onInfo?: (lines: PvLine[]) => void;
+  /** Deadline for this search once it starts, in ms (defaults to the client's search timeout). */
+  timeoutMs?: number;
 }
 
 export interface SearchResult {
@@ -267,12 +288,15 @@ export class StockfishClient {
         await this.isReady(transport);
         if (epoch !== this.epoch) return cancelled();
         const position = `position fen ${req.fen}${req.moves.length ? ` moves ${req.moves.join(" ")}` : ""}`;
-        const go = Object.entries(req.go).filter(([, v]) => v !== undefined)
-          .map(([k, v]) => `${k} ${Math.max(1, Math.round(v as number))}`).join(" ");
+        // A missing or broken limit (NaN, Infinity) would crash or hang the engine, so it's left out;
+        // with no usable limit at all the search gets one second.
+        const go = Object.entries(req.go).filter(([, v]) => typeof v === "number" && Number.isFinite(v))
+          .map(([k, v]) => `${k} ${Math.max(1, Math.round(v as number))}`).join(" ") || "movetime 1000";
         const lines = new Map<number, PvLine>();
         let lastInfo = 0;
         this.searching = true;
-        return await this.exchange<SearchResult>(transport, "engine search", this.timeouts.search, (line, done) => {
+        const timeoutMs = req.timeoutMs !== undefined && Number.isFinite(req.timeoutMs) && req.timeoutMs > 0 ? req.timeoutMs : this.timeouts.search;
+        return await this.exchange<SearchResult>(transport, "engine search", timeoutMs, (line, done) => {
           const info = parseInfo(line);
           if (info) {
             lines.set(info.multipv, info);

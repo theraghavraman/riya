@@ -4,6 +4,7 @@ import { Chess } from "chess.js";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Board } from "@/components/board/Board";
 import { BulbIcon, EyeIcon, FlipIcon, RetryIcon } from "@/components/game/icons";
+import { TypedMoveInput } from "@/components/game/TypedMove";
 import type { PuzzleCallbacks, PuzzlePlayMode, PuzzleState } from "@/game/PuzzleController";
 import type { PuzzleData } from "@/game/puzzle";
 import { usePuzzle } from "@/hooks/usePuzzle";
@@ -77,6 +78,7 @@ export function PuzzlePlayer({ puzzle, mode, onFirstTry, onDone, children, headi
   const { controller, state } = usePuzzle(puzzle, mode, { onFirstTry, onDone });
   const { boardRef, sectionStyle } = useFitBoardToViewport();
   const [flipped, setFlipped] = useState(false);
+  const [blindfold, setBlindfold] = useState(false);
   const colorName = controller.color === "w" ? "White" : "Black";
   const orientation = (controller.color === "w") !== flipped ? "white" : "black";
 
@@ -111,6 +113,9 @@ export function PuzzlePlayer({ puzzle, mode, onFirstTry, onDone, children, headi
             needsPromotion={needsPromotion}
             onMove={onMove}
             marks={marks}
+            hidePieces={blindfold}
+            // Puzzles may need an underpromotion, so the auto-queen setting never picks for the solver here.
+            allowAutoQueen={false}
           />
         </div>
       </section>
@@ -139,6 +144,8 @@ export function PuzzlePlayer({ puzzle, mode, onFirstTry, onDone, children, headi
             </div>
           )}
         </div>
+
+        <TypedMoveInput fen={state.fen} enabled={state.status === "solving"} onMove={onMove} blindfold={blindfold} onBlindfold={setBlindfold} />
 
         {children}
 

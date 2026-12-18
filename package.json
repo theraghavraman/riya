@@ -1,6 +1,6 @@
 {
   "name": "riya-chess",
-  "version": "0.13.0",
+  "version": "0.14.1",
   "private": true,
   "license": "GPL-3.0-only",
   "scripts": {
@@ -8,7 +8,7 @@
     "build": "next build && node scripts/prepare-launch.mjs",
     "start": "node scripts/serve-static.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/engine.test.ts tests/clock.test.ts tests/savedGame.test.ts tests/training.test.ts tests/review.test.ts tests/appearance.test.ts tests/insights.test.ts tests/lessons.test.ts tests/openings.test.ts && tsx tests/controller.test.ts && tsx --test tests/online.test.ts",
+    "test": "tsx --test tests/engine.test.ts tests/clock.test.ts tests/savedGame.test.ts tests/training.test.ts tests/review.test.ts tests/appearance.test.ts tests/insights.test.ts tests/lessons.test.ts tests/openings.test.ts tests/fix-bot-logic.test.ts tests/fix-bot-watchdog.test.ts tests/fix-puzzle-logic.test.ts tests/fix-analysis-game.test.ts tests/fix-online-backup.test.ts && tsx tests/controller.test.ts && tsx --test tests/online.test.ts tests/fix-online-sync.test.ts",
     "test:bots": "tsx tests/bots.test.ts",
     "sounds": "node scripts/generate-sounds.mjs",
     "credits": "node scripts/generate-credits.mjs",

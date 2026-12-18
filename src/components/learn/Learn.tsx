@@ -189,7 +189,11 @@ function LessonPlayer({ lesson, progress, resume, onOpen, onProgress }: {
   keyState.current = { next, back, finished };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (keyState.current.finished || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement)?.closest("input,textarea,select,[contenteditable],[role=dialog]")) return;
+      // A piece being moved by keyboard on the lesson board claims the arrow keys: the board's
+      // drag handler (on the document) has already called preventDefault() by the time this runs.
+      // The focused piece is marked aria-pressed while it is being dragged.
+      const dragging = e.target instanceof Element && !!e.target.closest('.riya-board-shell [aria-pressed="true"]');
+      if (e.defaultPrevented || dragging || keyState.current.finished || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement)?.closest("input,textarea,select,[contenteditable],[role=dialog]")) return;
       if (e.key === "ArrowRight") { e.preventDefault(); keyState.current.next(); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); keyState.current.back(); }
     };

@@ -145,11 +145,15 @@ export function parseGame(value: unknown): OnlineGame | null {
   const result = parseResult(g.result, moves.length);
   const cut = result ? result.plies : moves.length;
   // One clock entry per move; a missing entry keeps that side's previous time.
+  // No entry can be more than that side could have: the starting time before the
+  // clock runs, then at most its previous time plus the increment.
   const initial = (g.tc?.initialSec ?? 0) * 1000;
+  const inc = (g.tc?.incrementSec ?? 0) * 1000;
   const clocks: number[] = [];
   for (let i = 0; i < cut; i++) {
     const c = g.clocks[i];
-    clocks.push(typeof c === "number" ? Math.max(0, Math.round(c)) : i >= 2 ? clocks[i - 2] : initial);
+    const most = i >= 2 ? clocks[i - 2] + inc : initial;
+    clocks.push(typeof c === "number" ? Math.min(most, Math.max(0, Math.round(c))) : i >= 2 ? clocks[i - 2] : initial);
   }
   return {
     id: g.id, number: g.number as number, white: g.white, black: g.black, names, tc: g.tc ? { ...g.tc } : null,
@@ -196,24 +200,36 @@ function resultRank(r: OnlineResult): string {
   return `${String(r.plies).padStart(4, "0")}|${r.termination}|${r.result}`;
 }
 
+/** True when neither move list contradicts the other (one is a prefix of the other). */
+export function movesAgree(a: readonly string[], b: readonly string[]): boolean {
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
 /**
- * Combines two copies of the game so both browsers end up with the same one,
- * whichever order they arrive in. A newer game at the table (a rematch) wins; for
- * the same game, the longer legal move list wins, and the earliest recorded
- * ending wins and cuts off any move made after it.
+ * Combines this browser's copy of the game (`local`) with one from the other
+ * browser so both end up with the same game, whichever order they arrive in. A
+ * newer game at the table (a rematch) wins; for the same game, the longer legal
+ * move list wins, and the earliest recorded ending wins and cuts off any move made
+ * after it.
+ *
+ * Two things are never taken from the other copy: a move list that contradicts
+ * the local one (there is no takeback, so that copy is ignored as tampered), and
+ * the recorded times for moves this browser already has (so a peer can't rewrite
+ * how much time this player has left).
  */
-export function mergeGames(a: OnlineGame | null, b: OnlineGame | null): OnlineGame | null {
+export function mergeGames(local: OnlineGame | null, incoming: OnlineGame | null): OnlineGame | null {
+  const a = local, b = incoming;
   if (!a) return b;
   if (!b) return a;
   if (a.id !== b.id) {
     if (a.number !== b.number) return a.number > b.number ? a : b;
     return a.createdAt !== b.createdAt ? (a.createdAt > b.createdAt ? a : b) : a.id > b.id ? a : b;
   }
-  const [shorter, longer] = a.moves.length <= b.moves.length ? [a, b] : [b, a];
-  const prefix = shorter.moves.every((m, i) => longer.moves[i] === m);
-  // Diverging move lists can only come from a tampered copy; keep the common part.
-  let moves = prefix ? longer.moves : longer.moves.slice(0, shorter.moves.findIndex((m, i) => longer.moves[i] !== m));
-  let clocks = (prefix ? longer : shorter).clocks.slice(0, moves.length);
+  if (!movesAgree(a.moves, b.moves)) return a;
+  let moves = a.moves.length >= b.moves.length ? a.moves : b.moves;
+  let clocks = [...a.clocks.slice(0, a.moves.length), ...b.clocks.slice(a.moves.length, moves.length)];
   const results = [a.result, b.result].filter((r): r is OnlineResult => !!r && r.plies <= moves.length);
   results.sort((x, y) => resultRank(x).localeCompare(resultRank(y)));
   const result = results[0] ?? null;

@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { Chess } from 'chess.js';
 import { Board } from '@/components/board/Board';
 import { StockfishClient } from '@/engine/StockfishClient';
-import { analyzeGame, appendMove, blankStudy, evaluatePosition, exportStudy, moveInput, openingRows, parseStudy, positionAt, sanLine, type PositionScore, type Study } from '@/analysis/game';
+import { analyzeGame, appendMove, blankStudy, evaluatePosition, exportStudy, moveInput, moveNumber, openingRows, parseStudy, positionAt, sanLine, type PositionScore, type Study } from '@/analysis/game';
 import { CLASS_INFO, expectedPoints, refineReview, reviewGame, THRESHOLDS, type MoveClass, type Review, type ReviewedMove } from '@/analysis/review';
 import { displayEval } from '@/analysis/scoring';
 import { getBot } from '@/lib/bots';
@@ -66,6 +66,8 @@ export function AnalysisStudio() {
   const [checking, setChecking] = useState<{ done: number; total: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // A remark about the last import, e.g. that a file held several games and only the first was loaded.
+  const [importNote, setImportNote] = useState('');
   const [input, setInput] = useState('');
   const [kind, setKind] = useState<'pgn' | 'fen'>('pgn');
   const [games, setGames] = useState<LocalGame[]>([]);
@@ -84,7 +86,7 @@ export function AnalysisStudio() {
 
   const cancel = useCallback(() => { epoch.current++; engine.current?.cancelAll(); setBusy(false); setReviewing(false); }, []);
   const reset = useCallback((s: Study, m: Mode) => {
-    cancel(); reviewId.current = null; setStudy(s); setPly(m === 'review' ? 0 : s.moves.length); setMode(m); setScores([]); setLive(null); setArrow(null); setError('');
+    cancel(); reviewId.current = null; setStudy(s); setPly(m === 'review' ? 0 : s.moves.length); setMode(m); setScores([]); setLive(null); setArrow(null); setError(''); setImportNote(s.note ?? '');
     setPreview(null); setRetry(null); setBranchedFrom(null);
   }, [cancel]);
 
@@ -137,7 +139,8 @@ export function AnalysisStudio() {
   // Arrow keys browse the game.
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.closest('input,textarea,select,button,[contenteditable]')) return;
+      // Fields and radio groups use the arrow keys themselves; a focused button (e.g. after clicking Next) does not.
+      if ((e.target as HTMLElement)?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="radio"]')) return;
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); browse(ply + (e.key === 'ArrowRight' ? 1 : -1)); }
     };
     window.addEventListener('keydown', fn);
@@ -295,7 +298,7 @@ export function AnalysisStudio() {
             ))}
           </div>
           <ShareTools className="order-2 mt-2 lg:-mt-1 lg:mb-2" pgn={studyPgn} fen={boardFen} orientation={orientation} lastMove={last} hasMoves={study.moves.length > 0}
-            caption={`${names.w} vs ${names.b}${ply ? ` · after ${Math.ceil(ply / 2)}${ply % 2 ? '.' : '...'} ${study.moves[ply - 1].san}` : ''}`} />
+            caption={`${names.w} vs ${names.b}${ply ? ` · after ${moveNumber(study.moves[ply - 1])}${study.moves[ply - 1].color === 'w' ? '.' : '...'} ${study.moves[ply - 1].san}` : ''}`} />
           {(scores.length > 0 || mode === 'review') && hasGame && <div className="order-5"><EvalGraph scores={scores} review={review} ply={ply} total={total} onSelect={browse} /></div>}
           {branchedFrom && (
             <div className="riya-card order-3 flex lg:mt-3 flex-wrap items-center justify-between gap-2 text-sm">
@@ -331,6 +334,7 @@ export function AnalysisStudio() {
           )}
 
           {mode === 'review' && error && <p role="alert" className="riya-card order-3 border-danger/40 text-sm text-danger">{error}</p>}
+          {importNote && hasGame && <p role="status" className="riya-card order-3 text-sm text-muted">{importNote}</p>}
 
           {reviewing && (
             <div className="riya-card order-3" role="status">
@@ -342,7 +346,7 @@ export function AnalysisStudio() {
 
           {mode === 'review' && review && (
             <div className="order-3"><CoachCard
-              review={review} reviewed={reviewed} ply={ply} names={names} retry={retry} preview={preview} nextKey={nextKey} settled={!reviewing}
+              review={review} reviewed={reviewed} moveNo={study.moves[ply - 1] ? moveNumber(study.moves[ply - 1]) : Math.ceil(ply / 2)} names={names} retry={retry} preview={preview} nextKey={nextKey} settled={!reviewing}
               keyFilter={keyFilter} onKeyFilter={setKeyFilter}
               onNextKey={() => nextKey !== null && browse(nextKey)}
               onShowBest={m => { setPreview(null); browse(m.ply - 1); setArrow(m.best!.uci); }}
@@ -417,8 +421,8 @@ export function AnalysisStudio() {
   );
 }
 
-function CoachCard({ review, reviewed, ply, names, retry, preview, nextKey, settled, keyFilter, onKeyFilter, onNextKey, onShowBest, onShowLine, onRetry, onRetryAgain, onRetryAnswer, onBackToReview, onExitPreview }: {
-  review: Review; reviewed: ReviewedMove | undefined; ply: number; names: { w: string; b: string }; settled: boolean;
+function CoachCard({ review, reviewed, moveNo, names, retry, preview, nextKey, settled, keyFilter, onKeyFilter, onNextKey, onShowBest, onShowLine, onRetry, onRetryAgain, onRetryAnswer, onBackToReview, onExitPreview }: {
+  review: Review; reviewed: ReviewedMove | undefined; moveNo: number; names: { w: string; b: string }; settled: boolean;
   retry: Retry | null; preview: { index: number } | null; nextKey: number | null; keyFilter: KeyFilter; onKeyFilter: (k: KeyFilter) => void;
   onNextKey: () => void; onShowBest: (m: ReviewedMove) => void; onShowLine: (m: ReviewedMove, index: number) => void;
   onRetry: (m: ReviewedMove) => void; onRetryAgain: () => void; onRetryAnswer: () => void; onBackToReview: () => void; onExitPreview: () => void;
@@ -470,7 +474,7 @@ function CoachCard({ review, reviewed, ply, names, retry, preview, nextKey, sett
         <ClassIcon cls={reviewed.cls} size="lg" />
         <div className="min-w-0 flex-1">
           <p className="text-lg font-semibold leading-snug" style={{ color: info.color }}>{reviewed.coach.headline}</p>
-          <p className="text-xs text-muted">Move {Math.ceil(ply / 2)}{reviewed.side === 'b' ? '…' : '.'} · {reviewed.side === 'w' ? names.w : names.b} · {displayEval(reviewed.after)}</p>
+          <p className="text-xs text-muted">Move {moveNo}{reviewed.side === 'b' ? '…' : '.'} · {reviewed.side === 'w' ? names.w : names.b} · {displayEval(reviewed.after)}</p>
         </div>
       </div>
       <div className="mt-2 space-y-1 text-sm">{reviewed.coach.detail.map((d, i) => <p key={i}>{d}</p>)}</div>

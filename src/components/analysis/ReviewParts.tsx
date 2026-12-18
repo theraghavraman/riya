@@ -24,11 +24,13 @@ export function EvalBar({ evaluation, orientation }: { evaluation: Evaluation | 
   const whiteLeads = white >= 50;
   const short = evaluation?.terminal ? (evaluation.terminal === "draw" ? "½" : "#") : evaluation?.mate != null ? `M${Math.abs(evaluation.mate)}` : text.replace(/^[−-]/, "");
   const flip = orientation === "black";
+  // The label sits at the leading side's end of the bar (which end depends on the
+  // orientation), coloured to contrast with that side's fill.
   return (
     <div data-testid="eval-bar" data-white={white.toFixed(1)} role="meter" aria-label="Evaluation" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(white)} aria-valuetext={evaluation ? displayEval(evaluation) : "not analysed"}
       className={`relative flex w-5 shrink-0 overflow-hidden rounded-md bg-[#2b2638] sm:w-7 ${flip ? "flex-col" : "flex-col-reverse"}`}>
       <div className="bg-[#f4efe6] transition-[height] duration-500 ease-out" style={{ height: `${white}%` }} />
-      <span className={`absolute inset-x-0 text-center text-[9px] font-bold sm:text-[11px] ${(whiteLeads !== flip) ? "bottom-1 text-[#2b2638]" : "top-1 text-[#f4efe6]"}`}>{short}</span>
+      <span className={`absolute inset-x-0 text-center text-[9px] font-bold sm:text-[11px] ${whiteLeads !== flip ? "bottom-1" : "top-1"} ${whiteLeads ? "text-[#2b2638]" : "text-[#f4efe6]"}`}>{short}</span>
     </div>
   );
 }
