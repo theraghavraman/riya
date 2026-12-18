@@ -9,6 +9,8 @@
 - The mobile Menu closes when you tap outside it, and its arrow flips while open.
 - Switching between light and dark fades instead of snapping, and the browser's
   address bar and phone status bar now follow the chosen theme and palette.
+- Fixed a backup test that only failed under the website's /riya path, which
+  stopped the v0.14 deploy.
 
 # Riya v0.14.1: bot games no longer go idle
 

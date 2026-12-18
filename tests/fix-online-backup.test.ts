@@ -36,9 +36,10 @@ test("5: keys saved under any base path are moved to this site's keys", () => {
   }));
   assert.deepEqual(b.data, { [storageKey("games-v1")]: "[1]", [storageKey("theme")]: "dark" }, "remapped; live secrets still left out");
   // If a record appears under this site's own key too, that copy wins whatever the order.
+  // The other copy uses a base path that is never this site's own, so the test holds under /riya too.
   const own = storageKey("theme");
-  assert.equal(parseBackup(file({ [own]: "light", "chess-platform:/riya:theme": "dark" })).data[own], "light");
-  assert.equal(parseBackup(file({ "chess-platform:/riya:theme": "dark", [own]: "light" })).data[own], "light");
+  assert.equal(parseBackup(file({ [own]: "light", "chess-platform:/elsewhere:theme": "dark" })).data[own], "light");
+  assert.equal(parseBackup(file({ "chess-platform:/elsewhere:theme": "dark", [own]: "light" })).data[own], "light");
   assert.throws(() => parseBackup(file({ "someone-else": "y" })), /no data/);
 });
 
