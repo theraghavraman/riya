@@ -2,7 +2,7 @@
 
 import { storageKey } from "@/lib/sitePaths";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);
@@ -11,11 +11,32 @@ function subscribe(onChange: () => void) {
 }
 const isDark = () => document.documentElement.classList.contains("dark");
 
+/** Keeps the browser and phone status bar the same colour as the page, whatever theme or palette is chosen. */
+function syncThemeColor() {
+  const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+  if (!bg) return;
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+    if (meta.content !== bg) meta.content = bg;
+  });
+}
+
 export function ThemeToggle() {
   const dark = useSyncExternalStore(subscribe, isDark, () => false);
 
+  useEffect(() => {
+    syncThemeColor();
+    const observer = new MutationObserver(syncThemeColor);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-accent"] });
+    return () => observer.disconnect();
+  }, []);
+
   function toggle() {
     const next = !dark;
+    const html = document.documentElement;
+    if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      html.classList.add("riya-theme-fade");
+      window.setTimeout(() => html.classList.remove("riya-theme-fade"), 320);
+    }
     document.documentElement.classList.toggle("dark", next);
     try {
       localStorage.setItem(storageKey("theme"), next ? "dark" : "light");

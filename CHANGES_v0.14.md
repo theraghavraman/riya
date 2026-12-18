@@ -1,3 +1,15 @@
+# Riya v0.14.2: home page and theme polish
+
+- The home page buttons wrap cleanly on phones, with even spacing and no stray
+  indent on the second row.
+- The nine "More from Riya" cards sit in a tidy three-by-three grid on wide
+  screens, line up their "Explore" links, and lift slightly on hover.
+- Headings and paragraphs wrap in balanced lines, and selected text uses the
+  palette's accent.
+- The mobile Menu closes when you tap outside it, and its arrow flips while open.
+- Switching between light and dark fades instead of snapping, and the browser's
+  address bar and phone status bar now follow the chosen theme and palette.
+
 # Riya v0.14.1: bot games no longer go idle
 
 Bot games could sit still mid-game, with the bot "thinking" and never moving. The

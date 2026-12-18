@@ -194,3 +194,13 @@ html.riya-theme-fade, html.riya-theme-fade * { transition: background-color .25s
 .riya-gallery-item:hover { border-color:var(--brass); transform:translateY(-1px); }
 .riya-gallery-item[aria-pressed=true] { border-color:var(--brass); box-shadow:inset 0 0 0 1px var(--brass); }
 @media (prefers-reduced-motion: reduce) { .riya-gallery-item, .riya-gallery-item:hover { transition:none; transform:none; } }
+
+/* v0.14.2 polish: calmer headings, linked cards that lift, a menu that shows its state. */
+h1, h2, h3 { text-wrap: balance; }
+p, li, figcaption { text-wrap: pretty; }
+::selection { background: color-mix(in srgb, var(--brass) 28%, transparent); }
+.riya-card-link { transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+.riya-card-link:hover { border-color: var(--brass); box-shadow: 0 6px 18px #20182d14; transform: translateY(-1px); }
+.riya-menu-toggle > span { display:inline-block; transition: transform .15s ease; }
+.riya-mobile-menu[open] > .riya-menu-toggle > span { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .riya-card-link, .riya-card-link:hover { transition:none; transform:none; } .riya-menu-toggle > span { transition:none; } }

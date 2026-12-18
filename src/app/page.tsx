@@ -29,16 +29,18 @@ export default function HomePage() {
           <p className="mt-5 max-w-[34rem] text-lg leading-relaxed text-muted">
             Meet your next opponent, sharpen your tactics, or discover a new set of rules. Play at your own pace, {APP_SHELL ? "even offline" : "right in your browser"}.
           </p>
-          <Link prefetch={false}
-            href="/play/bot"
-            className="type-wide mt-8 inline-flex min-h-12 items-center rounded-lg bg-brass px-6 text-lg text-on-brass shadow-[inset_0_-3px_0_rgba(0,0,0,0.18)] hover:bg-brass-hover"
-          >
-            Play a bot
-          </Link>
-          <Link prefetch={false} href="/play/online/" className="ml-3 mt-4 inline-flex min-h-12 items-center rounded-lg border border-line bg-surface px-5 font-semibold hover:bg-surface-2">Play a friend</Link>
-          <Link prefetch={false} href="/puzzles" className="ml-3 mt-4 inline-flex min-h-12 items-center rounded-lg border border-line bg-surface px-5 font-semibold hover:bg-surface-2">Solve puzzles</Link>
-          <Link prefetch={false} href="/variants" className="mt-4 ml-3 inline-flex min-h-12 items-center rounded-lg border border-line bg-surface px-5 font-semibold hover:bg-surface-2">Explore variants</Link>
-          <div className="mt-7 flex flex-wrap gap-3 text-sm text-muted"><span>10 bot levels</span><span>·</span><span>Daily puzzles</span><span>·</span><span>3D boards</span><span>·</span><span>Training drills</span><span>·</span><span>Play friends online</span></div>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link prefetch={false}
+              href="/play/bot"
+              className="type-wide inline-flex min-h-12 items-center rounded-lg bg-brass px-6 text-lg text-on-brass shadow-[inset_0_-3px_0_rgba(0,0,0,0.18)] transition-colors hover:bg-brass-hover"
+            >
+              Play a bot
+            </Link>
+            <Link prefetch={false} href="/play/online/" className="inline-flex min-h-12 items-center rounded-lg border border-line bg-surface px-5 font-semibold transition-colors hover:border-brass hover:bg-surface-2">Play a friend</Link>
+            <Link prefetch={false} href="/puzzles" className="inline-flex min-h-12 items-center rounded-lg border border-line bg-surface px-5 font-semibold transition-colors hover:border-brass hover:bg-surface-2">Solve puzzles</Link>
+            <Link prefetch={false} href="/variants" className="inline-flex min-h-12 items-center rounded-lg border border-line bg-surface px-5 font-semibold transition-colors hover:border-brass hover:bg-surface-2">Explore variants</Link>
+          </div>
+          <ul className="mt-7 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted" aria-label="Highlights">{["10 bot levels","Daily puzzles","3D boards","Training drills","Play friends online"].map((item,i)=><li key={item} className="flex items-center gap-3">{i>0&&<span aria-hidden="true">·</span>}{item}</li>)}</ul>
         </div>
         <figure>
           <Board id="home-board" fen={opera.fen} orientation="white" lastMove={opera.lastMove} checkSquare="e8" />
@@ -46,7 +48,7 @@ export default function HomePage() {
         </figure>
       </section>
 
-      <section className="mb-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="More from Riya">{[{href:'/learn/',tag:'New · Learn',title:'Learn chess from zero',desc:'24 hands-on lessons in five units, from how the pieces move to forks, pins, checkmates and endgames.'},{href:'/train/',tag:'Train',title:'Drills that stick',desc:'Coordinates, opening lines with spaced repetition and endgame technique.'},{href:'/analysis/',tag:'Study studio',title:'Understand every move',desc:'Game Review with move-by-move coaching, accuracy and key moments.'},{href:'/puzzles/duel/',tag:'Local race',title:'Puzzle Duel',desc:'Race in two tabs on the same puzzle sequence.'},{href:'/competitions/',tag:'Host an event',title:'Riya competitions',desc:'Run a local Swiss or Arena-style event.'},{href:'/variants/bughouse/',tag:'Team table',title:'Bughouse',desc:'Two boards, four players and shared reserve pieces.'},{href:'/variants/four-player/',tag:'Four-seat table',title:'Four-Player Chess',desc:'A cross-shaped board for teams and free-for-all.'},{href:'/settings/',tag:'Spatial design',title:'Make it 3D',desc:'Choose a viewing angle or return to classic 2D.'},{href:'/profile/',tag:'Your progress',title:'Profile & badges',desc:'Records against every bot, streaks, achievements and backups.'}].map(c=><Link key={c.href} href={c.href} className="riya-card transition-colors hover:border-brass"><p className="riya-eyebrow">{c.tag}</p><h2 className="type-wide mt-2 text-xl">{c.title}</h2><p className="mt-2 text-sm text-muted">{c.desc}</p><span className="mt-3 block text-sm font-bold text-brass">Explore →</span></Link>)}</section>
+      <section className="mb-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="More from Riya">{[{href:'/learn/',tag:'New · Learn',title:'Learn chess from zero',desc:'24 hands-on lessons in five units, from how the pieces move to forks, pins, checkmates and endgames.'},{href:'/train/',tag:'Train',title:'Drills that stick',desc:'Coordinates, opening lines with spaced repetition and endgame technique.'},{href:'/analysis/',tag:'Study studio',title:'Understand every move',desc:'Game Review with move-by-move coaching, accuracy and key moments.'},{href:'/puzzles/duel/',tag:'Local race',title:'Puzzle Duel',desc:'Race in two tabs on the same puzzle sequence.'},{href:'/competitions/',tag:'Host an event',title:'Riya competitions',desc:'Run a local Swiss or Arena-style event.'},{href:'/variants/bughouse/',tag:'Team table',title:'Bughouse',desc:'Two boards, four players and shared reserve pieces.'},{href:'/variants/four-player/',tag:'Four-seat table',title:'Four-Player Chess',desc:'A cross-shaped board for teams and free-for-all.'},{href:'/settings/',tag:'Spatial design',title:'Make it 3D',desc:'Choose a viewing angle or return to classic 2D.'},{href:'/profile/',tag:'Your progress',title:'Profile & badges',desc:'Records against every bot, streaks, achievements and backups.'}].map(c=><Link key={c.href} href={c.href} prefetch={false} className="riya-card riya-card-link group flex flex-col"><p className="riya-eyebrow">{c.tag}</p><h2 className="type-wide mt-2 text-xl">{c.title}</h2><p className="mt-2 text-sm text-muted">{c.desc}</p><span className="mt-auto block pt-3 text-sm font-bold text-brass">Explore <span aria-hidden="true" className="inline-block transition-transform group-hover:translate-x-0.5">→</span></span></Link>)}</section>
       <section aria-labelledby="bots-heading" className="border-t border-line pt-10">
         <h2 id="bots-heading" className="type-wide text-2xl">
           The bots
