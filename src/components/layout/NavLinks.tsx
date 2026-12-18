@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { APP_SHELL } from "@/lib/appShell";
 const LINKS = [
   { href: "/play/bot/", label: "Play" }, { href: "/learn/", label: "Learn" }, { href: "/puzzles/", label: "Puzzles" }, { href: "/train/", label: "Train" },
@@ -21,6 +21,15 @@ export function NavLinks({onNavigate}: {onNavigate?: () => void}) {
 }
 export function MobileNav() {
   const menu = useRef<HTMLDetailsElement>(null);
+  // Close the open menu when the user taps or clicks anywhere outside it.
+  useEffect(() => {
+    const close = (e: PointerEvent) => {
+      const el = menu.current;
+      if (el?.open && e.target instanceof Node && !el.contains(e.target)) el.open = false;
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
   return <details ref={menu} className="riya-mobile-menu lg:hidden" onKeyDown={e=>{if(e.key==="Escape"&&menu.current?.open){menu.current.open=false;menu.current.querySelector("summary")?.focus();}}}>
     <summary className="riya-menu-toggle">Menu <span aria-hidden="true">⌄</span></summary>
     <nav aria-label="Mobile main" className="riya-mobile-links"><NavLinks onNavigate={()=>{if(menu.current)menu.current.open=false;}} /></nav>
