@@ -23,7 +23,9 @@ export function BotPlay() {
     return () => window.removeEventListener("popstate", sync);
   }, []);
   // One engine worker for the whole page; it starts loading while the player chooses.
-  const engine = useStockfish();
+  // Bot games use the single-threaded engine: the bots play limited-strength moves that
+  // don't need more threads, and the multi-threaded build can stall in some browsers.
+  const engine = useStockfish({ singleThreaded: true });
   const [game, setGame] = useState<{ key: number; choice: SetupChoice; config: BotGameConfig } | null>(null);
 
   useEffect(() => {

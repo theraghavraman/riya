@@ -96,6 +96,8 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (e.metaKey || e.ctrlKey || e.altKey || t?.closest("input, textarea, select, [contenteditable]")) return;
+      // Leave keys alone while a dialog (such as the game-over dialog) is open or focused.
+      if (t?.closest('[role="dialog"], [role="alertdialog"]') || document.querySelector('[aria-modal="true"]')) return;
       if (e.key === "ArrowLeft") selectPly(Math.max(0, shownPly - 1));
       else if (e.key === "ArrowRight") selectPly(Math.min(livePly, shownPly + 1));
       else if (e.key === "Home") selectPly(0);
@@ -127,6 +129,19 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
     setAnnouncement(`${m.color === playerColor ? "You played" : `${bot.name} played`} ${words}.`);
     if (prefs.speakMoves) speak(m.color === playerColor ? words : `${bot.name}: ${words}`);
   }, [state.history, playerColor, bot.name, prefs.speakMoves]);
+  // Leaving or reloading the page loses a game in progress, so the browser asks first.
+  const unsaved = state.status === "playing" && state.history.length > 0;
+  useEffect(() => {
+    if (!unsaved) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [unsaved]);
+  const reloadPage = useCallback(() => {
+    if (state.history.length > 0 && !window.confirm("Reload the page? This game will be lost: it isn't saved until it ends.")) return;
+    window.location.reload();
+  }, [state.history.length]);
+  const closeDialog = useCallback(() => setDialogDismissed(true), []);
   const report = useQuickReport(engine, state.outcome ? state.pgn : null, controller.gameId);
   const rating = useRatingChange(controller.gameId, state.save.state === "saved");
   function openAnalysis(){try{sessionStorage.setItem(storageKey("analysis-import-id"),controller.gameId);}catch{/* optional */}try{sessionStorage.setItem(storageKey("analysis-import"),controller.currentPgn());router.push("/analysis/");}catch{download();router.push("/analysis/");}}
@@ -163,7 +178,8 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
     );
 
   let status: string;
-  if (state.engine.status === "error") status = "";
+  if (state.aborted) status = "Game aborted. It wasn't saved or rated.";
+  else if (state.engine.status === "error") status = "";
   else if (state.outcome) status = resultHeadline(state.outcome, playerColor, bot.name).sentence;
   else if (state.engine.status === "loading") status = state.engine.restarting ? "Restarting the engine…" : "Loading the engine…";
   else if (!isLive) status = shownPly === 0 ? "Viewing the starting position." : `Viewing move ${Math.ceil(shownPly / 2)}${shownPly % 2 ? "" : "…"}`;
@@ -219,7 +235,7 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
               <button type="button" onClick={() => controller.restartEngine()} className="min-h-11 rounded-md bg-brass px-3 font-semibold text-on-brass hover:bg-brass-hover">
                 Restart engine
               </button>
-              <button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-md bg-surface-2 px-3 font-medium hover:bg-line">
+              <button type="button" onClick={reloadPage} className="min-h-11 rounded-md bg-surface-2 px-3 font-medium hover:bg-line">
                 Reload page
               </button>
             </div>
@@ -237,7 +253,6 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
 
         <p aria-live="polite" className="min-h-6 font-medium">
           {status}
-          {canQueue&&<span className="block text-xs text-muted">Queue one premove while the bot thinks. It will run only if legal.</span>}
           {queued&&<button className="ml-2 text-sm text-brass underline" onClick={()=>setQueued(null)}>Cancel premove {queued.from}–{queued.to}</button>}
           {!isLive && (
             <button type="button" onClick={() => setViewPly(null)} className="ml-2 text-sm font-semibold text-brass underline underline-offset-2">
@@ -245,6 +260,7 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
             </button>
           )}
         </p>
+        {canQueue&&<p className="-mt-2 text-xs text-muted">Queue one premove while the bot thinks. It will run only if legal.</p>}
 
         <p className="sr-only" aria-live="polite" data-testid="move-announcer">{announcement}</p>
         {playing && <TypedMoveInput fen={shownFen} enabled={interactive} onMove={(from, to, promotion) => controller.playerMove(from, to, promotion)} blindfold={blindfold} onBlindfold={setBlindfold} />}
@@ -262,6 +278,7 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
           playing={playing}
           canTakeback={controller.canTakeback()}
           canOfferDraw={controller.canOfferDraw()}
+          abortable={controller.canAbort()}
           onTakeback={() => {
             setQueued(null);
             assist();
@@ -275,7 +292,7 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
         />
 
         {!playing&&state.outcome&&dialogDismissed&&<GameReportCard report={report} playerColor={playerColor} botName={bot.name} rating={rating} />}
-        {!playing&&<button className="riya-primary" onClick={openAnalysis}>Game Review</button>}
+        {!playing&&!state.aborted&&<button className="riya-primary" onClick={openAnalysis}>Game Review</button>}
         {!playing && (
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={onPlayAgain} className="min-h-11 rounded-md bg-brass px-3 font-semibold text-on-brass hover:bg-brass-hover">
@@ -300,7 +317,7 @@ export function BotGame({ engine, config, onPlayAgain, onChangeBot }: Props) {
           onChangeBot={onChangeBot}
           onDownload={download}
           onAnalyze={openAnalysis}
-          onClose={() => setDialogDismissed(true)}
+          onClose={closeDialog}
           report={<GameReportCard report={report} playerColor={playerColor} botName={bot.name} rating={rating} />}
         />
       )}

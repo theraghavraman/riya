@@ -1,5 +1,6 @@
 import type { PuzzleData } from '@/game/puzzle';
 import { publicAsset } from './sitePaths';
+import { dayKey } from './activity';
 export interface CatalogPuzzle extends PuzzleData {
     rd: number;
     popularity: number | null;
@@ -27,7 +28,10 @@ export function hashDay(s: string): number { let h = 2166136261; for (const c of
     h ^= c.charCodeAt(0);
     h = Math.imul(h, 16777619);
 } return h >>> 0; }
+/** The UTC calendar day. Kept for reference; the daily puzzle now follows the local day (see localDay). */
 export function utcDay(now = new Date()): string { return now.toISOString().slice(0, 10); }
+/** The local calendar day (YYYY-MM-DD), the same day key the practice streak uses. */
+export function localDay(now = new Date()): string { return dayKey(now); }
 export function dailyIndex(day: string, count: number): number { if (count < 1)
     throw new Error('Empty catalog'); return hashDay(day) % count; }
 export function weightedChoice<T>(items: T[], weight: (x: T) => number, random = Math.random): T | undefined { const sum = items.reduce((a, x) => a + weight(x), 0); if (sum <= 0)
@@ -52,7 +56,7 @@ export function getShard(s: PuzzleShard): Promise<CatalogPuzzle[]> { let p = cac
     return Promise.reject(new Error('Invalid shard')); p = json<CatalogPuzzle[]>(s.file).then(rows => { if (rows.length !== s.count)
     throw new Error('Incomplete puzzle file'); return rows; }).catch(e => { cache.delete(s.file); throw e; }); cache.set(s.file, p); if (cache.size > 12)
     cache.delete(cache.keys().next().value!); return p; }
-export async function dailyPuzzle(m: PuzzleManifest, day = utcDay()): Promise<CatalogPuzzle> { const index = dailyIndex(day, m.count); const shard = m.shards.find(s => index >= s.offset && index < s.offset + s.count); if (!shard)
+export async function dailyPuzzle(m: PuzzleManifest, day = localDay()): Promise<CatalogPuzzle> { const index = dailyIndex(day, m.count); const shard = m.shards.find(s => index >= s.offset && index < s.offset + s.count); if (!shard)
     throw new Error('Daily puzzle is missing'); return (await getShard(shard))[index - shard.offset]; }
 /** Prefer nearby bands, broaden only when no unseen candidate remains. */
 export async function choosePuzzle(m: PuzzleManifest, { rating, theme, exclude = new Set<string>() }: {

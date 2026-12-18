@@ -5,11 +5,18 @@ import { getBot } from "./bots";
 import type { GameResult, Side, Termination } from "../game/rules";
 import type { CoordRecord } from "./coordinates";
 import { bestScore } from "./coordinates";
-import { MASTERED_BOX, type OpeningProgress } from "./openings";
+import { bestBox, MASTERED_BOX, type OpeningProgress } from "./openings";
 import { ENDGAME_DRILLS, type EndgameProgress } from "./endgames";
 
 export interface GameRow { botId: string; playerColor: Side; result: GameResult; termination: Termination; plyCount: number; timeControl: string | null; createdAt: string }
-export interface PuzzleSummary { rating: number; solved: number; attempts: number; dailyDays: number; bestSprint: number }
+export interface PuzzleSummary {
+  rating: number;
+  /** Highest rating ever reached; falls back to the current rating. */
+  peakRating?: number;
+  /** Puzzles solved on the first try (hints, misses and retries don't count). */
+  solved: number;
+  attempts: number; dailyDays: number; bestSprint: number;
+}
 export interface ProfileInput {
   games: GameRow[];
   friendGames: number;
@@ -87,7 +94,7 @@ export function computeAchievements(input: ProfileInput): Achievement[] {
   const winsAgainst = (minRating: number) => input.games.some(g => outcomeOf(g) === "win" && (getBot(g.botId)?.rating ?? 0) >= minRating) ? 1 : 0;
   const timedWins = input.games.filter(g => g.timeControl && outcomeOf(g) === "win").length;
   const p = input.puzzles;
-  const mastered = Object.values(input.openings).filter(x => x.box >= MASTERED_BOX).length;
+  const mastered = Object.values(input.openings).filter(x => bestBox(x) >= MASTERED_BOX).length;
   const practised = Object.keys(input.openings).length;
   const solvedDrills = Object.keys(input.endgames).length;
   const perfectMates = BASIC_MATES.filter(id => (input.endgames[id]?.stars ?? 0) >= 3).length;
@@ -104,9 +111,9 @@ export function computeAchievements(input: ProfileInput): Achievement[] {
     a("Games", "titan", "Titan tamer", "Beat a bot rated 2200 or higher.", winsAgainst(2200), 1),
     a("Games", "marathon", "Marathon", "Finish 25 games against bots.", s.games, 25),
     a("Games", "friends", "Good company", "Finish a game against a friend online.", input.friendGames, 1),
-    a("Puzzles", "puzzle-10", "Tactician", "Solve 10 puzzles.", p?.solved ?? 0, 10),
-    a("Puzzles", "puzzle-100", "Pattern library", "Solve 100 puzzles.", p?.solved ?? 0, 100),
-    a("Puzzles", "puzzle-1800", "Sharp eye", "Reach a puzzle rating of 1800.", p ? Math.floor(p.rating) : 0, 1800),
+    a("Puzzles", "puzzle-10", "Tactician", "Solve 10 puzzles on the first try.", p?.solved ?? 0, 10),
+    a("Puzzles", "puzzle-100", "Pattern library", "Solve 100 puzzles on the first try.", p?.solved ?? 0, 100),
+    a("Puzzles", "puzzle-1800", "Sharp eye", "Reach a puzzle rating of 1800.", p ? Math.floor(Math.max(p.rating, p.peakRating ?? 0)) : 0, 1800),
     a("Puzzles", "daily-7", "Daily habit", "Play the daily puzzle on 7 different days.", p?.dailyDays ?? 0, 7),
     a("Puzzles", "sprint-15", "Sprinter", "Score 15 in a puzzle sprint.", p?.bestSprint ?? 0, 15),
     a("Training", "coords-20", "Square finder", "Get 20 squares right in one coordinate round.", bestScore(input.coordinates), 20),

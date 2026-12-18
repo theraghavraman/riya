@@ -33,12 +33,17 @@ export function GameOverDialog({ bot, playerColor, outcome, botLine, save, onRet
   const primary = useRef<HTMLButtonElement>(null);
   const { title, sentence } = resultHeadline(outcome, playerColor, bot.name);
 
+  // The latest onClose, so the Escape listener needn't be re-added (and focus moved) on every render.
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
+
+  // Focus "Play again" once, when the dialog opens.
   useEffect(() => {
     primary.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeRef.current(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, []);
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-end bg-black/50 p-3 sm:place-items-center" onClick={onClose} role="presentation">
@@ -70,6 +75,7 @@ export function GameOverDialog({ bot, playerColor, outcome, botLine, save, onRet
               .
             </span>
           )}
+          {save.state === "skipped" && <span className="text-muted">{save.reason}</span>}
           {save.state === "error" && (
             <span className="text-danger">
               Not saved: {save.error}{" "}

@@ -11,8 +11,8 @@ import type { TimeControl } from "@/lib/timeControls";
 import { playSound } from "@/lib/sounds";
 import type { Side } from "@/game/rules";
 import {
-  PROTOCOL_VERSION, applyMove, bankedClocks, clockRunning, colorOf, createGame, mergeGames, other, parseGame, parseResult,
-  replay, sanitizeName, sideToMove, timeoutResult, verboseHistory, winResult,
+  PROTOCOL_VERSION, applyMove, automaticResult, bankedClocks, clockRunning, colorOf, createGame, mergeGames, movesAgree, other, parseGame,
+  parseResult, replay, sanitizeName, sideToMove, timeoutResult, verboseHistory, winResult,
   type OnlineGame, type OnlineResult,
 } from "./game";
 
@@ -95,6 +95,8 @@ export interface ClockSnapshot { w: number; b: number; running: Side | null }
 export const BEAT_MS = 4_000;
 export const FLAG_GRACE_MS = 3_000;
 export const ABANDON_MS = 60_000;
+/** How much more time than this device measured the opponent may report, to allow for network delay. */
+export const CLOCK_SLACK_MS = 1_500;
 
 export class OnlineGameController {
   private record: TableRecord;
@@ -306,11 +308,12 @@ export class OnlineGameController {
       return;
     }
 
-    if (incoming && (!local || colorOf(incoming, self))) {
+    const conflicting = !!incoming && !!local && incoming.id === local.id && !movesAgree(local.moves, incoming.moves);
+    if (incoming && (!local || colorOf(incoming, self)) && !conflicting) {
       const checked = this.checkIncomingResult(incoming, local);
-      const merged = mergeGames(local, checked);
+      let merged = mergeGames(local, checked);
       if (merged) {
-        if (theirName && colorOf(merged, from) && merged.names[from] !== theirName) merged.names = { ...merged.names, [from]: theirName };
+        if (theirName && colorOf(merged, from) && merged.names[from] !== theirName) merged = { ...merged, names: { ...merged.names, [from]: theirName } };
         this.adopt(merged, false);
       }
     } else if (local && theirName && colorOf(local, from) && local.names[from] !== theirName) {
@@ -318,9 +321,11 @@ export class OnlineGameController {
     }
     this.set({ excluded: false });
     this.refresh();
-    // Answer only when the other copy differs, and not more than twice a second,
-    // so two browsers can never echo each other endlessly.
-    if (!sameGame(this.record.game, incoming)) this.replySync(from);
+    // Answer only when the other copy differs in a way the other browser would take
+    // from this one, and not more than twice a second, so two browsers can never
+    // echo each other endlessly. A copy whose moves contradict this one is answered
+    // with this browser's own copy.
+    if (conflicting || worthAnswering(this.record.game, incoming)) this.replySync(from);
   }
 
   private replySync(to: string) {
@@ -337,7 +342,12 @@ export class OnlineGameController {
     if (!by) return;
     if (msg.ply < game.moves.length) return; // already have it
     if (msg.ply > game.moves.length) return this.replySync(from); // missed something: compare copies
-    const clock = typeof msg.clock === "number" && Number.isFinite(msg.clock) ? msg.clock : null;
+    const reported = typeof msg.clock === "number" && Number.isFinite(msg.clock) ? msg.clock : null;
+    // The opponent reports its own time left; never believe more than this device
+    // measured for them (plus the increment and some network delay).
+    const inc = clockRunning(game) ? (game.tc?.incrementSec ?? 0) * 1000 : 0;
+    const most = Math.max(0, this.remaining(by)) + inc + CLOCK_SLACK_MS;
+    const clock = reported === null || !game.tc ? reported : Math.min(reported, most);
     const next = applyMove(game, msg.uci, by, clock);
     if (!next) return this.replySync(from);
     this.adopt(next, true);
@@ -421,14 +431,17 @@ export class OnlineGameController {
     const self = this.channel?.selfId;
     const me = self ? colorOf(incoming, self) : null;
     if (!r || !me) return incoming;
-    if (local?.result && local.id === incoming.id) return incoming; // already finished here; merge picks the earliest
     const strip = { ...incoming, result: null };
+    // Already finished here: the ending stands, and the other side can't replace it with a new claim.
+    if (local?.result && local.id === incoming.id) return strip;
     const plies = r.plies;
     const atPosition = { ...incoming, moves: incoming.moves.slice(0, plies), result: null };
     switch (r.termination) {
       case "checkmate": case "stalemate": case "threefold": case "fifty-move": case "insufficient": {
-        const { chess } = replay(atPosition.moves);
-        return chess.isGameOver() ? incoming : strip;
+        // Only the position decides these endings: its own result, winner and reason
+        // stand, whatever was reported, and a position that isn't over has none.
+        const auto = automaticResult(atPosition);
+        return auto && auto.plies === plies ? { ...incoming, result: auto } : strip;
       }
       case "resign":
         return r.winner === me ? incoming : strip; // only the opponent can resign for themselves
@@ -594,6 +607,18 @@ export class OnlineGameController {
     this.state = { ...this.state, ...patch };
     this.listeners.forEach((l) => l());
   }
+}
+
+/**
+ * Whether the other browser would take anything from this browser's copy, so a
+ * reply is worth sending. Recorded times for moves both copies have, and the
+ * ending once both are finished, are never taken from the other side (see
+ * mergeGames and checkIncomingResult), so differences there are no reason to answer.
+ */
+export function worthAnswering(mine: OnlineGame | null, theirs: OnlineGame | null): boolean {
+  if (!mine || !theirs || mine.id !== theirs.id) return !sameGame(mine, theirs);
+  if (mine.result && theirs.result) return !sameGame({ ...mine, moves: [], clocks: [], result: null }, { ...theirs, moves: [], clocks: [], result: null });
+  return !sameGame({ ...mine, clocks: [] }, { ...theirs, clocks: [] });
 }
 
 /** Compares the parts of two game copies that matter, independent of key order. */

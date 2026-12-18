@@ -77,6 +77,10 @@ function TexturePattern({ id, texture }: { id: string; texture: TileTexture }) {
 export function SpatialBoard({ cells, size, tilt, theme, interactive = false, onSquare, onDrag, arrows, testId = 'spatial-board', badge, drawnArrows, circles, onAnnotate, instant = false }: Props) {
   const prefs = usePreferences();
   const colors = material3d(prefs.material3d);
+  // Once a board has taken input, its squares stay in the tab order while input pauses
+  // (e.g. during the bot's turn), so keyboard focus isn't lost; key presses check `interactive`.
+  const [focusable, setFocusable] = useState(interactive);
+  if (interactive && !focusable) setFocusable(true);
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, ''), svg = useRef<SVGSVGElement>(null);
   const down = useRef<{ square: string; pointer: number; x: number; y: number } | null>(null);
   const [drag, setDrag] = useState<{ from: string; x: number; y: number; over: string | null } | null>(null);
@@ -193,7 +197,7 @@ export function SpatialBoard({ cells, size, tilt, theme, interactive = false, on
   const pieceScale = size === 14 ? .83 : .93;
 
   return <svg ref={svg} data-testid={testId} data-tilt={tilt} data-animating={anim ? 'true' : undefined} viewBox={`0 0 ${size + pad * 2} ${top + size * scale + thickness + .38}`}
-    className={`riya-spatial-board ${interactive ? 'riya-interactive-board' : ''} ${drag ? 'cursor-grabbing' : ''}`} role={interactive ? 'group' : 'img'} aria-label={interactive ? `${size} by ${size} three-dimensional chessboard` : `Chessboard. ${describePosition(cells)}`}
+    className={`riya-spatial-board ${interactive ? 'riya-interactive-board' : ''} ${drag ? 'cursor-grabbing' : ''}`} role={focusable ? 'group' : 'img'} aria-label={focusable ? `${size} by ${size} three-dimensional chessboard` : `Chessboard. ${describePosition(cells)}`}
     onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={cancelDrag} onContextMenu={onAnnotate ? e => e.preventDefault() : undefined} onLostPointerCapture={() => { if (down.current) cancelDrag(); }}>
     <defs>
       <linearGradient id={`${id}-tile`} x1="0" x2="1" y1="0" y2="1"><stop stopColor="#fff" stopOpacity=".15" /><stop offset="1" stopColor="#25172e" stopOpacity=".1" /></linearGradient>
@@ -206,7 +210,7 @@ export function SpatialBoard({ cells, size, tilt, theme, interactive = false, on
     {ordered.map(c => {
       const [x, y] = point(c.col, c.row), light = (c.col + c.row) % 2 === 0, fill = c.hidden ? '#51465f' : light ? theme.light : theme.dark;
       const highlight = !c.hidden && (c.last || c.selected || c.check || c.queued || c.mark);
-      return <g key={c.id} data-square={c.id} data-piece={c.hidden ? undefined : c.kind} role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : undefined} aria-label={interactive ? c.label ?? c.id : undefined} aria-pressed={interactive ? !!c.selected : undefined}
+      return <g key={c.id} data-square={c.id} data-piece={c.hidden ? undefined : c.kind} role={focusable ? 'button' : undefined} tabIndex={focusable ? 0 : undefined} aria-label={focusable ? c.label ?? c.id : undefined} aria-pressed={focusable ? !!c.selected : undefined} aria-disabled={focusable && !interactive ? true : undefined}
         onKeyDown={e => { if (interactive && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSquare?.(c.id); } }} className={interactive ? 'riya-spatial-square' : undefined}>
         <rect x={x} y={y} width="1.001" height={scale + .001} fill={fill} />
         {texture && !c.hidden && <rect x={x} y={y} width="1" height={scale} fill={`url(#${id}-tex)`} pointerEvents="none" />}

@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { bestScore, loadCoordRecords } from "@/lib/coordinates";
 import { ENDGAME_DRILLS, loadEndgameProgress } from "@/lib/endgames";
-import { isDue, loadOpeningProgress, MASTERED_BOX, OPENING_LINES } from "@/lib/openings";
+import { allLines, isDue, loadOpeningProgress, MASTERED_BOX, OPENING_LINES } from "@/lib/openings";
+import { LESSONS } from "@/lib/lessons";
 import { TRAINING_EVENT } from "@/lib/trainingStore";
 import { loadActivity, summarizeActivity, type ActivitySummary } from "@/lib/activity";
 import { loadLocalGames } from "@/lib/localGames";
@@ -24,7 +25,7 @@ function readSummary(): Summary {
     activity: summarizeActivity(loadActivity(), stamps, now),
     knight: (b => (b ? `${b.perfect}/${KNIGHT_ROUND}` : ""))(bestKnightRecord(loadKnightRecords())),
     coords: bestScore(loadCoordRecords()),
-    due: OPENING_LINES.filter(l => openings[l.id] && isDue(openings[l.id], now)).length,
+    due: allLines().filter(l => openings[l.id] && isDue(openings[l.id], now)).length,
     mastered: Object.values(openings).filter(p => p.box >= MASTERED_BOX).length,
     stars: Object.values(loadEndgameProgress()).reduce((s, r) => s + r.stars, 0),
   };
@@ -40,7 +41,7 @@ export function TrainHub() {
     return () => { window.removeEventListener(TRAINING_EVENT, refresh); window.removeEventListener("pageshow", refresh); };
   }, []);
   const cards = [
-    { href: "/learn/", tag: "16 lessons", title: "Learn chess", desc: "New to chess? Start here: how the pieces move, check, checkmate and your first tactics.", stat: "", icon: "♙" },
+    { href: "/learn/", tag: `${LESSONS.length} lessons`, title: "Learn chess", desc: "New to chess? Start here: how the pieces move, check, checkmate and your first tactics.", stat: "", icon: "♙" },
     { href: "/train/coordinates/", tag: "30-second rounds", title: "Coordinates", desc: "Find or name squares against the clock, from White's side or Black's.", stat: s ? `Best: ${s.coords}` : "", icon: "e4" },
     { href: "/train/knight/", tag: "10 routes", title: "Knight routes", desc: "Hop a knight to the target in the fewest moves. The pattern behind every fork.", stat: s?.knight ? `Best: ${s.knight}` : "", icon: "♘" },
     { href: "/train/openings/", tag: `${OPENING_LINES.length} main lines`, title: "Opening trainer", desc: "Learn lines with arrows, then recall them with spaced repetition.", stat: s ? (s.due ? `${s.due} due for review` : `${s.mastered} mastered`) : "", icon: "1." },

@@ -1,9 +1,10 @@
 import { Chess, DEFAULT_POSITION, type Move } from "chess.js";
-import { chooseBotMove } from "@/engine/botMove";
-import type { StockfishClient } from "@/engine/StockfishClient";
+import { botSearchBudgetMs, chooseBotMove, SEARCH_GRACE_MS } from "@/engine/botMove";
+import { pageAwareTimeout, type StockfishClient } from "@/engine/StockfishClient";
 import { pickLine, type Bot } from "@/lib/bots";
 import { buildPgn } from "@/lib/pgn";
 import { saveLocalGame } from "@/lib/localGames";
+import { markAssisted } from "@/lib/botRating";
 import { playSound } from "@/lib/sounds";
 import { toPgnTimeControl, type TimeControl } from "@/lib/timeControls";
 import { ChessClock } from "./ChessClock";
@@ -23,6 +24,8 @@ export interface BotGameConfig {
   bot: Bot;
   playerColor: Side;
   timeControl: TimeControl | null;
+  /** Override for how long the bot may go without moving before its engine is replaced (tests). */
+  botMoveWatchdogMs?: number;
 }
 
 export interface ClockSnapshot {
@@ -40,7 +43,12 @@ export type SaveState =
   | { state: "idle" }
   | { state: "saving" }
   | { state: "saved"; id: string }
+  /** The game was too short to keep: it isn't saved or rated. */
+  | { state: "skipped"; reason: string }
   | { state: "error"; error: string };
+
+/** Games shorter than this (in plies) are neither saved nor rated. */
+export const MIN_SAVED_PLIES = 2;
 
 export interface BotGameState {
   fen: string;
@@ -49,6 +57,8 @@ export interface BotGameState {
   inCheck: boolean;
   status: "playing" | "over";
   outcome: GameOutcome | null;
+  /** The game was abandoned before both sides moved: it has no result and isn't saved. */
+  aborted: boolean;
   botThinking: boolean;
   /** `restarting` is set while a failed engine is being replaced mid-game. */
   engine: { status: "loading" | "ready" | "error"; error?: string; restarting?: boolean };
@@ -61,6 +71,15 @@ export interface BotGameState {
 }
 
 const LOW_TIME_MS = 10_000;
+/**
+ * How often, per bot move, a stalled or crashed engine is replaced automatically
+ * before the game stops and shows the Restart engine panel.
+ */
+const MAX_BOT_RECOVERIES = 3;
+/** Extra time, past the search's own budget, before a silent engine counts as stalled. */
+const WATCHDOG_SLACK_MS = SEARCH_GRACE_MS + 3_000;
+/** A replacement engine gets this long to start. */
+const RESTART_TIMEOUT_MS = 12_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export class BotGameController {
@@ -68,6 +87,7 @@ export class BotGameController {
   readonly playerColor: Side;
   readonly botColor: Side;
   readonly timeControl: TimeControl | null;
+  private readonly watchdogOverrideMs: number | undefined;
 
   private chess = new Chess();
   private clock: ChessClock | null;
@@ -85,7 +105,7 @@ export class BotGameController {
   private lastBotEvalCp: number | null = null;
   private lowTimeWarned = false;
   private startedAt = new Date();
-  private clientGameId = crypto.randomUUID();
+  private clientGameId = randomUuid();
   /** The id this game will be saved under in My games. */
   get gameId(): string { return this.clientGameId; }
 
@@ -97,6 +117,7 @@ export class BotGameController {
     this.playerColor = config.playerColor;
     this.botColor = other(config.playerColor);
     this.timeControl = config.timeControl;
+    this.watchdogOverrideMs = config.botMoveWatchdogMs;
     this.clock = config.timeControl ? new ChessClock(config.timeControl) : null;
     this.clockSnap = this.clock ? this.clock.snapshot() : null;
     this.state = {
@@ -106,6 +127,7 @@ export class BotGameController {
       inCheck: false,
       status: "playing",
       outcome: null,
+      aborted: false,
       botThinking: false,
       engine: { status: "loading" },
       botLine: { text: pickLine(config.bot.lines.greet), id: 0 },
@@ -178,7 +200,7 @@ export class BotGameController {
       this.set({ engine: { status: "error", error: errorText(lastError) } });
       return;
     }
-    this.clock?.resume(this.chess.turn());
+    this.resumeClock();
     this.publishClock();
     this.set({ engine: { status: "ready" } });
     void this.requestBotMove();
@@ -189,6 +211,11 @@ export class BotGameController {
     if (!this.attached || this.state.status !== "playing" || this.state.engine.status === "loading") return;
     this.gen++;
     void this.startEngine(true);
+  }
+
+  /** Runs the side to move's clock, but only once the first move has been played. */
+  private resumeClock() {
+    this.clock?.resume(this.chess.history().length > 0 ? this.chess.turn() : null);
   }
 
   detach() {
@@ -294,8 +321,11 @@ export class BotGameController {
     this.syncBoard({ botThinking: false, takebacks: this.state.takebacks + 1 });
   }
 
+  /** Only on your own turn, so the bot judges the offer on its evaluation of the current position. */
   canOfferDraw(): boolean {
-    return this.state.status === "playing" && this.state.engine.status === "ready" && this.state.history.length >= this.state.drawOfferAvailableAtPly;
+    return this.state.status === "playing" && this.state.engine.status === "ready" &&
+      this.chess.turn() === this.playerColor && !this.state.botThinking &&
+      this.state.history.length >= this.state.drawOfferAvailableAtPly;
   }
 
   offerDraw() {
@@ -313,9 +343,42 @@ export class BotGameController {
     });
   }
 
+  /** True while resigning would only abort the game (too short to save or rate). */
+  canAbort(): boolean {
+    return this.state.status === "playing" && this.chess.history().length < MIN_SAVED_PLIES;
+  }
+
   resign() {
     if (this.state.status !== "playing") return;
+    if (this.canAbort()) {
+      this.abort();
+      return;
+    }
+    // With the engine stopped the bot can't play on, so a resignation then isn't a fair rated loss.
+    if (this.state.engine.status === "error") this.markUnrated();
     this.finish(win(this.botColor, "resign"));
+  }
+
+  private markUnrated() {
+    try { markAssisted(this.clientGameId); } catch { /* rating storage is optional */ }
+  }
+
+  /** Ends a game that has barely started, without a result, a save or a rating. */
+  private abort() {
+    if (this.state.status === "over") return;
+    this.gen++;
+    this.engine.cancelAll();
+    this.clock?.pause();
+    this.stopTicking();
+    this.publishClock();
+    this.set({
+      status: "over",
+      aborted: true,
+      outcome: null,
+      botThinking: false,
+      pgn: null,
+      save: { state: "skipped", reason: "Aborted games aren't saved or rated." },
+    });
   }
 
   /** PGN of the game so far (Result "*" while it's still in progress). */
@@ -355,9 +418,17 @@ export class BotGameController {
     });
   }
 
-  private async requestBotMove() {
+  /**
+   * Asks the engine for the bot's reply. A watchdog makes sure the game never just
+   * sits there: if no move arrives in time (a worker that hangs, crashes silently, or
+   * is killed by the browser), or the engine fails, it is replaced and the same
+   * position is asked again, up to MAX_BOT_RECOVERIES times per move.
+   */
+  private async requestBotMove(recoveries = 0) {
     if (!this.attached || this.state.status !== "playing" || this.state.engine.status !== "ready" || this.chess.turn() !== this.botColor) return;
-    if (this.state.botThinking) this.engine.cancelAll();
+    // Coach searches (eval bar, hint, threat) may still be running or queued; they
+    // must not hold up the bot's search while its clock runs.
+    this.engine.cancelAll();
     const gen = ++this.gen;
     this.set({ botThinking: true });
 
@@ -367,46 +438,72 @@ export class BotGameController {
     if (clockMs !== null) pause = Math.min(pause, clockMs / 60);
     const started = performance.now();
 
-    const ask = () =>
-      chooseBotMove(this.engine, this.bot, {
+    // The watchdog doesn't count time while the page is hidden (the browser may
+    // freeze the engine then), and gives the engine a moment after the page returns.
+    let settled = false;
+    const limitMs = this.watchdogOverrideMs ??
+      Math.max(pause, botSearchBudgetMs(this.bot, clockMs, this.clock?.incrementMs ?? 0)) + WATCHDOG_SLACK_MS;
+    const stopWatchdog = pageAwareTimeout(limitMs, () => {
+      if (settled || gen !== this.gen) return;
+      settled = true;
+      void this.recoverBotMove(gen, recoveries, new Error("The engine stopped responding."));
+    });
+
+    try {
+      const choice = await chooseBotMove(this.engine, this.bot, {
         startFen: DEFAULT_POSITION,
         moves: this.chess.history({ verbose: true }).map(toUci),
         legalMoves: this.chess.moves({ verbose: true }).map(toUci),
         clockMs: this.clock ? this.clock.read(this.botColor) : null,
         incrementMs: this.clock?.incrementMs ?? 0,
       });
-
-    try {
-      let choice: Awaited<ReturnType<typeof ask>>;
-      try {
-        choice = await ask();
-      } catch (firstError) {
-        // One automatic recovery: a stalled or crashed worker is replaced and the
-        // same position is asked again, so a hiccup doesn't end the game.
-        if (gen !== this.gen) return;
-        try {
-          await this.engine.restart();
-          await this.engine.newGame();
-        } catch {
-          throw firstError;
-        }
-        if (gen !== this.gen) return;
-        choice = await ask();
-      }
+      if (settled || gen !== this.gen) return;
+      settled = true;
+      stopWatchdog();
+      // No move (a search cut short) is retried like a failure, not shown as one.
+      if (!choice) throw new Error("The engine didn't return a move.");
       const wait = pause - (performance.now() - started);
       if (wait > 0) await sleep(wait);
       if (gen !== this.gen || this.state.status !== "playing") return;
       if (this.checkFlag()) return;
-      if (!choice) throw new Error("The engine didn't return a move.");
       const move = this.chess.move(fromUci(choice.uci));
       if (choice.evalCp !== null) this.lastBotEvalCp = choice.evalCp;
       this.afterMove(move, "bot", { botThinking: false });
     } catch (err) {
+      stopWatchdog();
       if (gen !== this.gen) return;
-      this.clock?.pause();
-      this.publishClock();
-      this.set({ botThinking: false, engine: { status: "error", error: errorText(err) } });
+      settled = true;
+      void this.recoverBotMove(gen, recoveries, err);
     }
+  }
+
+  /** Replaces a failed or stalled engine and asks for the bot's move again, or shows the error once out of tries. */
+  private async recoverBotMove(gen: number, recoveries: number, error: unknown) {
+    if (gen !== this.gen || this.state.status !== "playing" || !this.attached) return;
+    // Nothing from the old engine may land after this point.
+    const token = ++this.gen;
+    // The bot's clock doesn't run while its engine is being replaced.
+    this.clock?.pause();
+    this.publishClock();
+    if (recoveries >= MAX_BOT_RECOVERIES) {
+      this.engine.cancelAll();
+      this.set({ botThinking: false, engine: { status: "error", error: errorText(error) } });
+      return;
+    }
+    this.set({ botThinking: false, engine: { status: "loading", restarting: true } });
+    try {
+      await this.engine.restart(RESTART_TIMEOUT_MS);
+      await this.engine.newGame();
+    } catch (restartError) {
+      if (token !== this.gen) return;
+      void this.recoverBotMove(token, recoveries + 1, restartError);
+      return;
+    }
+    if (token !== this.gen || this.state.status !== "playing" || !this.attached) return;
+    this.resumeClock();
+    this.publishClock();
+    this.set({ engine: { status: "ready" } });
+    void this.requestBotMove(recoveries + 1);
   }
 
   private finish(outcome: GameOutcome, line?: string) {
@@ -455,6 +552,10 @@ export class BotGameController {
   private async save() {
     const { pgn, outcome } = this.state;
     if (!pgn || !outcome) return;
+    if (this.chess.history().length < MIN_SAVED_PLIES) {
+      this.set({ save: { state: "skipped", reason: "Games shorter than two moves aren't saved or rated." } });
+      return;
+    }
     this.set({ save: { state: "saving" } });
     try {
       const data = saveLocalGame({
@@ -471,6 +572,21 @@ export class BotGameController {
       this.set({ save: { state: "error", error: errorText(err) } });
     }
   }
+}
+
+/** A random version 4 UUID, also where crypto.randomUUID is missing (older browsers, plain http). */
+export function randomUuid(): string {
+  const c = (globalThis as { crypto?: Crypto }).crypto;
+  if (c && typeof c.randomUUID === "function") {
+    try { return c.randomUUID(); } catch { /* fall through (insecure context) */ }
+  }
+  const bytes = new Uint8Array(16);
+  if (c && typeof c.getRandomValues === "function") c.getRandomValues(bytes);
+  else for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // RFC 4122 variant
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 function errorText(err: unknown): string {

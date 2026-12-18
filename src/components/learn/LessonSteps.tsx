@@ -287,13 +287,17 @@ export function MoveView({ step, frame, onSolved, track }: { step: MoveStep; fra
 export function QuizView({ step, frame, onSolved, track }: { step: QuizStep; frame: FrameProps; onSolved: () => void; track: Tracker }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [right, setRight] = useState(false);
+  // Answers already tried: picking the same wrong answer again shows its feedback but costs nothing more.
+  const tried = useRef(new Set<number>());
   const slot = useMemo<BoardSlot>(() => step.position ? { kind: "board", props: { fen: fenOf(step.position), orientation: "white", arrows: step.arrows, marks: step.marks ?? NO_MARKS, instant: true } } : null, [step]);
   useBoardSlot(slot);
   function pick(i: number) {
     if (right) return;
     setPicked(i);
-    if (step.choices[i].correct) { setRight(true); playSound("correct", 0.5); onSolved(); }
-    else { playSound("wrong", 0.4); track.mistake(); }
+    if (step.choices[i].correct) { setRight(true); playSound("correct", 0.5); onSolved(); return; }
+    if (tried.current.has(i)) return;
+    tried.current.add(i);
+    playSound("wrong", 0.4); track.mistake();
   }
   const choice = picked === null ? null : step.choices[picked];
   return (

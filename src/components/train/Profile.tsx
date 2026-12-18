@@ -30,7 +30,7 @@ function readInput() {
   try { friendGames = loadFriendGames().length; } catch { /* counted as none */ }
   const p = readProgress();
   const puzzles = p.totals.attempts || p.runs.length || p.dailyDays.length
-    ? { rating: p.rating.rating, solved: p.totals.solved, attempts: p.totals.attempts, dailyDays: p.dailyDays.length, bestSprint: p.runs.reduce((m, r) => Math.max(m, r.score), 0) }
+    ? { rating: p.rating.rating, peakRating: p.peakRating, solved: p.totals.solved, attempts: p.totals.attempts, dailyDays: p.dailyDays.length, bestSprint: p.runs.reduce((m, r) => Math.max(m, r.score), 0) }
     : null;
   const bestStreak = summarizeActivity(loadActivity(), [...games.map(g => g.createdAt), ...p.attempts.map(a => a.at)], new Date()).best;
   let assisted = new Set<string>(), summaries = {} as ReturnType<typeof loadReviewSummaries>;
@@ -168,7 +168,7 @@ export function Profile() {
         <Tile label="Score" value={s.games ? `${s.score}%` : "—"} sub="wins + half draws" />
         <Tile label="Current streak" value={streak} sub={`best win streak ${s.bestWinStreak}`} />
         <Tile label="Strongest win" value={strongest ? strongest.name : "—"} sub={strongest ? `rated ~${strongest.rating}` : "beat a bot to set it"} />
-        <Tile label="Puzzle rating" value={p ? Math.round(p.rating) : "—"} sub={p ? `${p.solved} solved` : "no puzzles yet"} />
+        <Tile label="Puzzle rating" value={p ? Math.round(p.rating) : "—"} sub={p ? `${p.solved} solved first try` : "no puzzles yet"} />
         <Tile label="Fastest mate" value={s.fastestMate ?? "—"} sub={s.fastestMate ? "moves" : "checkmate a bot"} />
       </div>
 

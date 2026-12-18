@@ -9,6 +9,8 @@ interface Props {
   playing: boolean;
   canTakeback: boolean;
   canOfferDraw: boolean;
+  /** Too early for a result: the resign button aborts the game instead (not saved or rated). */
+  abortable?: boolean;
   onTakeback: () => void;
   onOfferDraw: () => void;
   onResign: () => void;
@@ -40,7 +42,7 @@ function useMuted() {
   );
 }
 
-export function GameControls({ playing, canTakeback, canOfferDraw, onTakeback, onOfferDraw, onResign, onFlip, onDownload }: Props) {
+export function GameControls({ playing, canTakeback, canOfferDraw, abortable = false, onTakeback, onOfferDraw, onResign, onFlip, onDownload }: Props) {
   const [confirmResign, setConfirmResign] = useState(false);
   const muted = useMuted();
   const prefs=usePreferences();
@@ -58,8 +60,8 @@ export function GameControls({ playing, canTakeback, canOfferDraw, onTakeback, o
         <div className="flex gap-2">
           {confirmResign ? (
             <>
-              <ToolButton label="Confirm resignation" tone="danger" onClick={() => { setConfirmResign(false); onResign(); }}>
-                <FlagIcon className="size-5" /> Resign game
+              <ToolButton label={abortable ? "Confirm abort" : "Confirm resignation"} tone="danger" onClick={() => { setConfirmResign(false); onResign(); }}>
+                <FlagIcon className="size-5" /> {abortable ? "Abort game" : "Resign game"}
               </ToolButton>
               <ToolButton label="Keep playing" onClick={() => setConfirmResign(false)}>
                 Keep playing
@@ -73,8 +75,8 @@ export function GameControls({ playing, canTakeback, canOfferDraw, onTakeback, o
               <ToolButton label="Offer a draw" onClick={onOfferDraw} disabled={!canOfferDraw}>
                 <HalfIcon className="size-5" /> Draw
               </ToolButton>
-              <ToolButton label="Resign" onClick={() => prefs.confirmResign?setConfirmResign(true):onResign()}>
-                <FlagIcon className="size-5" /> Resign
+              <ToolButton label={abortable ? "Abort the game (not saved or rated)" : "Resign"} onClick={() => prefs.confirmResign?setConfirmResign(true):onResign()}>
+                <FlagIcon className="size-5" /> {abortable ? "Abort" : "Resign"}
               </ToolButton>
             </>
           )}

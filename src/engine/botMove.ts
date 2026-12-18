@@ -22,6 +22,8 @@ export interface BotMoveChoice {
 }
 
 const MATE_CP = 100_000;
+/** Extra time a search may take beyond its movetime before it counts as stalled. */
+export const SEARCH_GRACE_MS = 5_000;
 
 export function lineScore(line: PvLine): number {
   if (line.mate !== null) {
@@ -35,6 +37,12 @@ export function timeBudget(baseMs: number, clockMs?: number | null, incrementMs 
   if (clockMs == null) return baseMs;
   const slice = clockMs / 35 + incrementMs * 0.7;
   return Math.max(1, Math.min(baseMs, Math.max(1, clockMs - 20), Math.max(60, slice)));
+}
+
+/** The longest search this bot can ask for in this position, in ms. */
+export function botSearchBudgetMs(bot: Bot, clockMs?: number | null, incrementMs = 0): number {
+  const s = bot.strategy;
+  return timeBudget(s.kind === "casual" ? 1500 : s.movetimeMs, clockMs, incrementMs);
 }
 
 /**
@@ -86,10 +94,12 @@ export async function chooseBotMove(
   const base = { fen: ctx.startFen, moves: ctx.moves };
 
   if (s.kind === "casual") {
+    const movetime = timeBudget(1500, ctx.clockMs, ctx.incrementMs);
     const result = await engine.search({
       ...base,
       options: { UCI_LimitStrength: false, "Skill Level": s.skillLevel, MultiPV: s.multiPv },
-      go: { depth: s.depth, movetime: timeBudget(1500, ctx.clockMs, ctx.incrementMs) },
+      go: { depth: s.depth, movetime },
+      timeoutMs: movetime + SEARCH_GRACE_MS,
     });
     if (result.cancelled) return null;
     if (!result.bestmove || !legal.has(result.bestmove)) throw new Error("The engine returned no legal move.");
@@ -121,6 +131,7 @@ export async function chooseBotMove(
     go: s.kind === "limited"
       ? { depth: Math.max(strengthPickDepth(elo), LIMITED_EVAL_DEPTH), movetime }
       : { movetime },
+    timeoutMs: movetime + SEARCH_GRACE_MS,
   });
   if (result.cancelled) return null;
   const evalCp = result.lines[0] ? lineScore(result.lines[0]) : null;
