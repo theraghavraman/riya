@@ -42,7 +42,9 @@ function statusText(s: PuzzleState, color: string): { text: string; tone: "plain
     case "failed":
       return { text: "Missed.", tone: "bad" };
     case "solved":
-      return s.firstTry === "solved" ? { text: "Solved!", tone: "good" } : { text: "Solved, with some help.", tone: "good" };
+      // Describes the current try. The first-attempt result and the rating stay with the first try.
+      if (s.assisted) return { text: "Solved, with some help.", tone: "good" };
+      return s.tries > 1 ? { text: "Solved on retry", tone: "good" } : { text: "Solved!", tone: "good" };
     case "revealing":
       return { text: "Showing the solution…", tone: "plain" };
     case "revealed":
