@@ -80,6 +80,9 @@ if (mode === 'full') {
     await page.locator('[data-ply="2"]').waitFor();
     await page.getByText('Your move.', { exact: true }).waitFor();
     await shot('bot-game');
+    // Leaving a game in progress is blocked (the app asks first), so end it before the next page.
+    await page.getByRole('button', { name: 'Resign', exact: true }).click();
+    await page.getByRole('button', { name: 'Play again' }).first().waitFor();
   });
 
   await step('puzzles', async () => {

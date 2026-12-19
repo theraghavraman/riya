@@ -101,6 +101,9 @@ if (mode === 'full') {
     await tap(square('e2')); await tap(square('e4'));
     await until(`!!document.querySelector('[data-ply="2"]')`, 30000, 'the bot to reply');
     await shot('bot-game');
+    // Leaving a game in progress is blocked (the app asks first), so end it before the next page.
+    await click('button', 'Resign');
+    await until(`${text}.includes('Play again')`, 30000, 'the game to end');
   });
 
   await step('puzzles', async () => {
