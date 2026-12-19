@@ -7,7 +7,11 @@
 set -eu
 cd "$(dirname "$0")/.."
 [ -f app/index.html ] || { echo 'packaging/app is missing: run scripts/build-app.sh first'; exit 1; }
-sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
+# ImageMagick (convert, identify) makes the icons. Newer runner images don't have it, so install it when missing.
+if ! command -v convert >/dev/null || ! command -v identify >/dev/null; then
+  sudo apt-get update -qq >/dev/null && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq imagemagick >/dev/null
+fi
+command -v convert >/dev/null && command -v identify >/dev/null || { echo 'ImageMagick (convert, identify) is missing and could not be installed'; exit 1; }
 npm install --no-save --no-package-lock @capacitor/core@8.6.0 @capacitor/cli@8.6.0 @capacitor/android@8.6.0 >/dev/null
 version=$(node -p "require('./package.json').version")
 
