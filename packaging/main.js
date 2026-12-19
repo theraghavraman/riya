@@ -1,7 +1,7 @@
 // Riya Chess desktop app: the site in its own window, served from the files in ./app.
 // Pages load from the private address app://riya/, so games, puzzles, settings and
 // ratings persist between launches. Everything works offline except online play.
-const { app, BrowserWindow, protocol, net, shell } = require('electron');
+const { app, BrowserWindow, dialog, protocol, net, shell } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -70,6 +70,20 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => { external(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (event, url) => {
     if (!url.startsWith(ORIGIN)) { event.preventDefault(); external(url); }
+  });
+  // A game in progress asks before the page is left. Electron shows no prompt for that and just
+  // cancels, so closing the window or reloading did nothing; ask here instead.
+  win.webContents.on('will-prevent-unload', event => {
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'question',
+      buttons: ['Leave', 'Stay'],
+      defaultId: 1,
+      cancelId: 1,
+      title: 'Leave this game?',
+      message: 'Leave this game?',
+      detail: "The game in progress will be lost: it isn't saved until it ends.",
+    });
+    if (choice === 0) event.preventDefault();
   });
   // Riya never needs the camera, microphone, location or notifications from the system.
   win.webContents.session.setPermissionRequestHandler((_wc, permission, done) => done(permission === 'clipboard-sanitized-write'));
