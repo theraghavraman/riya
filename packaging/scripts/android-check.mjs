@@ -93,6 +93,8 @@ if (mode === 'full') {
     await click('label, button, [role="radio"]', 'No clock');
     await click('button', 'Play Tumble');
     await until(`${text}.includes('Your move.')`, 30000, '"Your move."');
+    // "Your move." can show while the board's code is still loading; taps on the placeholder are lost.
+    await until(`!!document.querySelector('[data-testid="bot-game"]') && !document.querySelector('[data-testid="bot-game"] [aria-label="Loading 2D board"]')`, 30000, 'the board to load');
     const square = sq => `(() => { const b = document.querySelector('[data-testid="bot-game"]').getBoundingClientRect(); return { getBoundingClientRect: () => ({ left: b.left + (${sq.charCodeAt(0) - 97}) * b.width / 8, top: b.top + (${8 - Number(sq[1])}) * b.height / 8, width: b.width / 8, height: b.height / 8 }), scrollIntoView() {} }; })()`;
     await ev(`document.querySelector('[data-testid="bot-game"]').scrollIntoView({block: 'center'})`);
     await sleep(400);

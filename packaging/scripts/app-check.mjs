@@ -72,6 +72,8 @@ if (mode === 'full') {
     const board = page.getByTestId('bot-game');
     await board.waitFor();
     await page.getByText('Your move.', { exact: true }).waitFor();
+    // "Your move." can show while the board's code is still loading; taps on the placeholder are lost.
+    await board.locator('[aria-label="Loading 2D board"]').waitFor({ state: 'detached' });
     const b = await board.boundingBox();
     const at = sq => [b.x + (sq.charCodeAt(0) - 97 + 0.5) * b.width / 8, b.y + (8 - Number(sq[1]) + 0.5) * b.height / 8];
     await page.mouse.click(...at('e2')); await sleep(80); await page.mouse.click(...at('e4'));
