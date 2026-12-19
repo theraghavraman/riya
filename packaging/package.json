@@ -1,7 +1,7 @@
 {
   "name": "riya",
   "productName": "Riya Chess",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Chess against ten bots, 100,000 puzzles, lessons, training, game review, twelve variants and online play with a friend. Works offline.",
   "main": "main.js",
   "author": {
