@@ -105,6 +105,10 @@ jobs:
           curl --fail --silent --show-error --location --head --max-time 60 "$NEXT_PUBLIC_PROJECT_SOURCE_URL" > /dev/null
           curl --fail --silent --show-error --location --head --max-time 60 "$NEXT_PUBLIC_ENGINE_SOURCE_URL" > /dev/null
           curl --fail --silent --show-error --location --head --max-time 60 "$NEXT_PUBLIC_VARIANT_SOURCE_URL" > /dev/null
+      - name: Add the app download page at /download/
+        run: |
+          test ! -e out/download
+          cp -R site/download out/download
       - name: Upload tested static export
         uses: actions/upload-pages-artifact@v4
         with:
