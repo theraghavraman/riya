@@ -191,3 +191,10 @@ jobs:
           gh release create "app-v$version" "$apk" artifacts/snap/*.snap \
             --target "$GITHUB_SHA" --title "Riya Chess $version (Android and Linux)" \
             --notes "Android: download the .apk on your phone and open it to install (allow installing from your browser when asked). Linux: install from the Snap Store, or run \`sudo snap install --dangerous\` on the .snap file. Source code: https://github.com/${{ github.repository }}/tree/$GITHUB_SHA"
+
+  refresh-apps:
+    needs: release
+    uses: theraghavraman/apps/.github/workflows/request-refresh.yml@main
+    permissions: {}
+    secrets:
+      APPS_REFRESH_TOKEN: ${{ secrets.APPS_REFRESH_TOKEN }}
