@@ -65,6 +65,7 @@ try {
         await page.getByText('Correct. Keep going.', { exact: true }).waitFor();
     }
     await page.getByText('Solved!', { exact: true }).waitFor();
+    await page.getByTestId('attempt-feedback').getByText('First attempt correct', { exact: true }).waitFor();
     assert.equal((await saved()).totals.solved, 1);
     assert.ok((await saved()).rating.rating > 1500);
     await page.getByRole('button', { name: 'Next puzzle', exact: true }).click();
@@ -76,6 +77,28 @@ try {
     await page.getByText('That was the solution.', { exact: true }).waitFor();
     assert.equal((await saved()).totals.rated, 2);
     assert.equal((await saved()).totals.solved, 1);
+    const afterMiss = await saved();
+    await page.getByRole('button', { name: 'Retry', exact: true }).click();
+    await waitFen(second.c.fen());
+    await page.getByText(/Find the best move for/).waitFor();
+    // A clean retry: the board describes this try, the first-attempt panel and rating stay with the first try.
+    const retry = new Chess(second.c.fen());
+    for (let i = 1; i < second.p.moves.length; i += 2) {
+        await clickMove(second.p.moves[i]);
+        play(retry, second.p.moves[i]);
+        if (retry.isCheckmate() || i === second.p.moves.length - 1)
+            break;
+        play(retry, second.p.moves[i + 1]);
+        await waitFen(retry.fen());
+        await page.getByText('Correct. Keep going.', { exact: true }).waitFor();
+    }
+    await page.getByText('Solved on retry', { exact: true }).waitFor();
+    assert.equal(await page.getByText('Solved, with some help.', { exact: true }).count(), 0);
+    await page.getByTestId('attempt-feedback').getByText('First attempt missed', { exact: true }).waitFor();
+    const afterRetry = await saved();
+    assert.deepEqual(afterRetry.rating, afterMiss.rating);
+    assert.deepEqual(afterRetry.totals, afterMiss.totals);
+    assert.equal(afterRetry.attempts.length, afterMiss.attempts.length);
     await page.getByRole('button', { name: 'Retry', exact: true }).click();
     await waitFen(second.c.fen());
     await page.getByText(/Find the best move for/).waitFor();

@@ -75,6 +75,39 @@ async function main() {
   await sleep(40);
   check("solution plays to the end", c.getState().status === "revealed");
 
+  // Retry after a hint and the solution: the board describes the clean retry, the first try stays a miss.
+  let firstTries = 0;
+  c = new PuzzleController(LONG, "train", { onFirstTry: () => firstTries++ }, fast);
+  c.start();
+  await sleep(10);
+  check("clean first try starts unassisted", c.getState().tries === 1 && !c.getState().assisted);
+  c.hint();
+  check("hint marks the current try as assisted", c.getState().assisted && c.getState().firstTry === "failed");
+  c.showSolution();
+  await sleep(40);
+  c.retry();
+  check("retry resets the position", c.getState().fen === LONG.fen && c.getState().found === 0 && c.getState().hintSquare === null);
+  await sleep(10);
+  check("retry starts a clean second try", c.getState().status === "solving" && c.getState().tries === 2 && !c.getState().assisted);
+  c.playerMove("f5", "e5");
+  await sleep(10);
+  c.playerMove("e5", "e6");
+  check("clean retry is accepted and unassisted", c.getState().status === "solved" && !c.getState().assisted && c.getState().tries === 2);
+  check("first try stays missed after a clean retry", c.getState().firstTry === "failed" && firstTries === 1);
+
+  // Clean first solve and an assisted first solve keep their own descriptions.
+  c = new PuzzleController(ONE_MOVE, "train", {}, fast);
+  c.start();
+  await sleep(10);
+  c.playerMove("g5", "d2");
+  check("clean first solve is unassisted", c.getState().status === "solved" && c.getState().firstTry === "solved" && c.getState().tries === 1 && !c.getState().assisted);
+  c = new PuzzleController(ONE_MOVE, "train", {}, fast);
+  c.start();
+  await sleep(10);
+  c.hint();
+  c.playerMove("g5", "d2");
+  check("solve after a hint on the first try is assisted", c.getState().status === "solved" && c.getState().firstTry === "failed" && c.getState().assisted);
+
   // Sprint: one wrong move ends the puzzle.
   let sprintDone: string | null = null;
   c = new PuzzleController(MATE_IN_1, "sprint", { onDone: (o) => (sprintDone = o) }, fast);

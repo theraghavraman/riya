@@ -26,6 +26,10 @@ export interface PuzzleState {
   total: number;
   /** How the first try went; null until known. Hints and the solution count as a miss. */
   firstTry: "solved" | "failed" | null;
+  /** Which try this is: 1 for the first, 2 after the first Retry, and so on. */
+  tries: number;
+  /** Whether the current try used a hint or had a wrong move. Reset by Retry; the rating still follows firstTry. */
+  assisted: boolean;
   hintSquare: string | null;
   feedback: { kind: "good" | "bad"; square: string; id: number } | null;
 }
@@ -95,6 +99,8 @@ export class PuzzleController {
       found: 0,
       total: solutionLength(this.puzzle),
       firstTry: null,
+      tries: 1,
+      assisted: false,
       hintSquare: null,
       feedback: null,
     };
@@ -108,7 +114,7 @@ export class PuzzleController {
     this.chess = new Chess(this.puzzle.fen);
     this.ply = 0;
     this.solverMoves = [];
-    this.state = { ...this.initialState(), firstTry: this.state.firstTry };
+    this.state = { ...this.initialState(), firstTry: this.state.firstTry, tries: this.state.tries };
     this.listeners.forEach((l) => l());
     this.later(this.timing.introMs, () => {
       this.playScripted();
@@ -179,7 +185,7 @@ export class PuzzleController {
 
     // Wrong move: show it, then take it back (training) or end the puzzle (sprint).
     this.decideFirstTry(false, [...this.solverMoves, uci]);
-    this.sync(move, { hintSquare: null, feedback: this.feedback("bad", to) }, "wrong");
+    this.sync(move, { assisted: true, hintSquare: null, feedback: this.feedback("bad", to) }, "wrong");
     if (this.mode === "sprint") {
       this.set({ status: "failed" });
       this.callbacks.onDone?.("failed");
@@ -204,7 +210,7 @@ export class PuzzleController {
   hint() {
     if (this.state.status !== "solving") return;
     this.decideFirstTry(false);
-    this.set({ hintSquare: this.puzzle.moves[this.ply]?.slice(0, 2) ?? null });
+    this.set({ assisted: true, hintSquare: this.puzzle.moves[this.ply]?.slice(0, 2) ?? null });
   }
 
   /** Plays the rest of the solution on the board. */
@@ -230,6 +236,7 @@ export class PuzzleController {
   /** Starts the same puzzle again (unrated: the first try is already decided). */
   retry() {
     if (this.mode === "sprint") return;
+    this.state = { ...this.state, tries: this.state.tries + 1 };
     this.start();
   }
 
